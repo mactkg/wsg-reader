@@ -6,9 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>WSG Reader</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+    <meta name="description" content="W3C Web Sustainability Guidelines（WSG）を STAR・Impact Ratings・Benefits・References と統合して読める非公式の日本語リーダー（AI ツール Muse で生成）。" />
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
       body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
@@ -16,54 +14,54 @@
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #f2f7f2;
-        --surface: #ffffff;
-        --surface-2: #e9f2ea;
-        --surface-3: #dceadd;
-        --ink: #152219;
-        --ink-2: #43544a;
-        --ink-3: #718276;
-        --line: #d3e0d4;
-        --line-strong: #b9cfba;
-        --accent: #177245;
-        --accent-strong: #0e5a34;
-        --accent-soft: #e2f2e6;
-        --amber: #b45309;
-        --amber-soft: #fdf0dd;
-        --slate-soft: #e8ece9;
-        --star: #6d4fc2;
-        --star-soft: #efeafd;
-        --ref: #0e7490;
-        --ref-soft: #e0f4f9;
-        --danger: #b3261e;
-        --danger-soft: #fbe9e7;
+        --bg: #f5f4ef;
+        --surface: #fdfcf9;
+        --surface-2: #eceae3;
+        --surface-3: #e2dfd6;
+        --ink: #23261f;
+        --ink-2: #474c44;
+        --ink-3: #5d6359;
+        --line: #dcd9d0;
+        --line-strong: #c4c0b4;
+        --accent: #3b6a51;
+        --accent-strong: #2d5541;
+        --accent-soft: #e3eae3;
+        --amber: #83561c;
+        --amber-soft: #f3ebdd;
+        --slate-soft: #e9e8e3;
+        --star: #5a5290;
+        --star-soft: #ebe9f3;
+        --ref: #3a6570;
+        --ref-soft: #e3ecee;
+        --danger: #963a32;
+        --danger-soft: #f4e6e3;
         --radius: 14px;
-        --font-sans: "IBM Plex Sans", "IBM Plex Sans JP", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
-        --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+        --font-sans: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif;
+        --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Noto Sans Mono", monospace;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #0c130e;
-          --surface: #141d16;
-          --surface-2: #1a261d;
-          --surface-3: #223128;
-          --ink: #e7f0e8;
-          --ink-2: #b3c4b6;
-          --ink-3: #84977f;
-          --line: #26362a;
-          --line-strong: #38503d;
-          --accent: #4cc38a;
-          --accent-strong: #7bd8ab;
-          --accent-soft: #173325;
-          --amber: #f2b25c;
-          --amber-soft: #33270f;
-          --slate-soft: #232d26;
-          --star: #b79ffa;
-          --star-soft: #2a2145;
-          --ref: #5cc8de;
-          --ref-soft: #12333d;
-          --danger: #ff9d94;
-          --danger-soft: #3d1713;
+          --bg: #161816;
+          --surface: #1d201d;
+          --surface-2: #252925;
+          --surface-3: #2d322d;
+          --ink: #e6e4de;
+          --ink-2: #c3c1b9;
+          --ink-3: #a09f97;
+          --line: #2f332f;
+          --line-strong: #444a44;
+          --accent: #8dbca0;
+          --accent-strong: #a8d0b7;
+          --accent-soft: #25332a;
+          --amber: #d8b37e;
+          --amber-soft: #33291b;
+          --slate-soft: #262a26;
+          --star: #b3acd8;
+          --star-soft: #2a2838;
+          --ref: #94bec6;
+          --ref-soft: #1f2f33;
+          --danger: #e0a197;
+          --danger-soft: #3a2320;
         }
       }
       * { box-sizing: border-box; }
@@ -191,7 +189,7 @@
       .g-item .row2 { display: flex; gap: 10px; align-items: center; margin-top: 5px; padding-left: 37px; font-size: 11.5px; color: var(--ink-3); flex-wrap: wrap; }
       .score-chip { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-weight: 600; }
       .score-chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-      .score-hi i { background: #2f9e5f; } .score-mid i { background: #d9930d; } .score-lo i { background: #8a9a8d; }
+      .score-hi i { background: var(--accent); } .score-mid i { background: var(--amber); } .score-lo i { background: var(--ink-3); }
       .list-empty { padding: 28px 8px; color: var(--ink-2); font-size: 14px; }
 
       .ai-note { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-2); color: var(--ink-2); font-size: 13px; line-height: 1.6; }
@@ -203,7 +201,7 @@
       .src-row { display: flex; gap: 8px; align-items: flex-start; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 12.5px; }
       .src-row:last-child { border-bottom: 0; }
       .src-row .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--ink-3); }
-      .src-row .dot.ok { background: #2f9e5f; } .src-row .dot.ng { background: var(--danger); }
+      .src-row .dot.ok { background: var(--accent); } .src-row .dot.ng { background: var(--danger); }
       .src-row .nm { font-weight: 600; color: var(--ink); }
       .src-row .meta { color: var(--ink-3); font-family: var(--font-mono); font-size: 11.5px; }
       .src-links { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; }
@@ -260,8 +258,8 @@
       .ppp .v { font-size: 16px; font-weight: 700; margin-top: 2px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }
       .ppp .v i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
       .ppp .pts { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
-      .rate-High i { background: #2f9e5f; } .rate-Medium i { background: #d9930d; }
-      .rate-Low i { background: #8a9a8d; } .rate-Indeterminate i { background: transparent; border: 2px dashed var(--ink-3); width: 6px; height: 6px; }
+      .rate-High i { background: var(--accent); } .rate-Medium i { background: var(--amber); }
+      .rate-Low i { background: var(--ink-3); } .rate-Indeterminate i { background: transparent; border: 2px dashed var(--ink-3); width: 6px; height: 6px; }
       .rationale { margin-top: 14px; font-size: 14px; color: var(--ink-2); border-top: 1px dashed var(--line); padding-top: 12px; overflow-wrap: break-word; word-break: break-word; min-width: 0; }
       .rationale b { color: var(--ink); font-size: 12px; letter-spacing: .05em; }
       .tf-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; background: var(--surface-2); border-radius: 999px; padding: 3px 11px; margin-top: 10px; max-width: 100%; flex-wrap: wrap; overflow-wrap: break-word; }
@@ -281,9 +279,6 @@
       .star-none { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; background: var(--surface-2); border: 1px dashed var(--line-strong); border-radius: 10px; padding: 9px 12px; font-size: 13px; max-width: 52em; overflow-wrap: break-word; }
       .star-none-label { font-weight: 700; color: var(--ink-2); white-space: nowrap; }
       .star-none-desc { color: var(--ink-3); font-size: 12.5px; }
-      .star-missing { padding: 2px 0 4px; }
-      .star-missing-text { margin-top: 6px; font-size: 13.5px; color: var(--ink-2); font-weight: 600; }
-      .star-missing-desc { margin-top: 4px; font-size: 13px; color: var(--ink-3); max-width: 52em; }
       .crit-desc { margin-top: 8px; font-size: 14.5px; color: var(--ink-2); max-width: 52em; }
       .crit-toggle {
         margin-top: 12px; display: inline-flex; align-items: center; gap: 7px;
@@ -385,7 +380,7 @@
         background: var(--accent); color: #fff; border: 0; border-radius: 999px;
         padding: 6px 20px; font-weight: 700; font-size: 14px; min-height: 2.6rem;
       }
-      @media (prefers-color-scheme: dark) { .retry-btn { color: #0c130e; } }
+      @media (prefers-color-scheme: dark) { .retry-btn { color: var(--bg); } }
       .err-list { margin-top: 12px; font-size: 13px; color: var(--ink-2); }
       .err-list li { margin-top: 4px; font-family: var(--font-mono); font-size: 12px; }
 
@@ -495,11 +490,18 @@
             </div>
           </section>
         </aside>
-        <article class="detail-pane" id="detailPane" aria-live="polite"></article>
+        <article class="detail-pane" id="detailPane" aria-labelledby="detailTitle"></article>
       </div>
       <section class="quick-wrap hidden" id="quickWrap" aria-label="クイックリファレンス"></section>
     </main>
 
+    <noscript>
+      <div class="state-box">
+        <h1>JavaScript が必要です</h1>
+        <p>このリーダーは W3C の公式 JSON をブラウザで読み込んで表示するため、JavaScript を使います。JavaScript なしでは<a href="https://www.w3.org/TR/web-sustainability-guidelines/">公式の WSG 仕様ページ</a>をご覧ください。</p>
+      </div>
+      <style>#loadingBox, .status-strip { display: none; }</style>
+    </noscript>
     <div class="state-box" id="loadingBox">
       <div class="spinner" aria-hidden="true"></div>
       <h1>ガイドラインを読み込んでいます</h1>
@@ -521,10 +523,10 @@
       "use strict";
       /* ================= data sources (official W3C JSON APIs) ================= */
       var API = {
-        guidelines: { label: "本体ガイドライン", url: "https://w3c.github.io/sustainableweb-wsg/guidelines.json", required: true },
-        enriched:   { label: "Benefits / References 収録版", url: "https://w3c.github.io/sustainableweb-ig/docs/guidelines.json", required: false },
-        impact:     { label: "Impact Ratings (IR)", url: "https://w3c.github.io/sustainableweb-impact/impact.json", required: false },
-        star:       { label: "STAR テクニック", url: "https://w3c.github.io/sustainableweb-ig/docs/star.json", required: false }
+        guidelines: { label: "本体ガイドライン", url: "https://w3c.github.io/sustainableweb-wsg/guidelines.json", required: true, deferred: false },
+        enriched:   { label: "Benefits / References 収録版", url: "https://w3c.github.io/sustainableweb-ig/docs/guidelines.json", required: false, deferred: true },
+        impact:     { label: "Impact Ratings (IR)", url: "https://w3c.github.io/sustainableweb-impact/impact.json", required: false, deferred: false },
+        star:       { label: "STAR テクニック", url: "https://w3c.github.io/sustainableweb-ig/docs/star.json", required: false, deferred: true }
       };
       var CAT_JP = {
         "2": "UXデザイン",
@@ -562,8 +564,13 @@
         tagFilter: null,
         sortByScore: false,
         view: "reader",
-        currentId: null
+        currentId: null,
+        data: {},            // raw JSON by source key
+        loadSeq: 0           // guards against stale responses after a retry
       };
+      var REDUCED_MOTION = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+      function scrollBehavior() { return REDUCED_MOTION && REDUCED_MOTION.matches ? "auto" : "smooth"; }
+      function isPending(key) { return !state.sources[key] || state.sources[key].pending; }
 
       /* ================= helpers ================= */
       function esc(s) {
@@ -617,7 +624,25 @@
       }
 
       /* ================= load + join ================= */
+      /* Core data (guidelines + impact, ~37 KB gzip) is needed for the first render.
+         Benefits/References and STAR (~210 KB gzip) are fetched after it, without blocking. */
+      function fetchSource(k, seq) {
+        state.sources[k] = { ok: false, pending: true, error: null };
+        return fetchJSON(API[k].url).then(
+          function (d) {
+            if (seq !== state.loadSeq) return;
+            state.data[k] = d;
+            state.sources[k] = { ok: true, pending: false, error: null, edition: d.edition || "", lastModified: d.lastModified || "" };
+          },
+          function (err) {
+            if (seq !== state.loadSeq) return;
+            state.sources[k] = { ok: false, pending: false, error: String(err && err.message || err) };
+          }
+        );
+      }
       function loadAll() {
+        var seq = ++state.loadSeq;
+        state.data = {};
         document.getElementById("loadingBox").classList.remove("hidden");
         document.getElementById("errorBox").classList.add("hidden");
         document.getElementById("appMain").classList.add("hidden");
@@ -625,42 +650,47 @@
         document.getElementById("statusDot").className = "dot";
 
         var keys = Object.keys(API);
-        var jobs = keys.map(function (k) {
-          return fetchJSON(API[k].url).then(
-            function (data) { return { key: k, ok: true, data: data }; },
-            function (err) { return { key: k, ok: false, error: String(err && err.message || err) }; }
-          );
-        });
-        return Promise.all(jobs).then(function (results) {
-          var data = {};
-          results.forEach(function (r) {
-            state.sources[r.key] = { ok: r.ok, error: r.error || null };
-            if (r.ok) {
-              data[r.key] = r.data;
-              state.sources[r.key].edition = r.data.edition || "";
-              state.sources[r.key].lastModified = r.data.lastModified || "";
-            }
-          });
-          if (!data.guidelines) {
-            showError(results);
+        var core = keys.filter(function (k) { return !API[k].deferred; });
+        var deferred = keys.filter(function (k) { return API[k].deferred; });
+        deferred.forEach(function (k) { state.sources[k] = { ok: false, pending: true, error: null }; });
+        return Promise.all(core.map(function (k) { return fetchSource(k, seq); })).then(function () {
+          if (seq !== state.loadSeq) return;
+          if (!state.data.guidelines) {
+            showError(core.map(function (k) { return { key: k, ok: state.sources[k].ok, error: state.sources[k].error }; }));
             return;
           }
-          buildModel(data);
+          buildModel(state.data);
           document.getElementById("loadingBox").classList.add("hidden");
           document.getElementById("appMain").classList.remove("hidden");
-          renderSources();
-          renderStats();
-          renderChips();
-          renderList();
-          renderQuick();
-          updateStatus();
+          renderAllViews();
           var initial = null;
           try {
             var h = decodeURIComponent((location.hash || "").replace(/^#/, ""));
             if (h && state.byId[h]) initial = h;
           } catch (e) {}
-          selectGuideline(initial || (state.all[0] && state.all[0].id), { keepMobileList: !initial, scrollTop: true });
+          selectGuideline(initial || (state.all[0] && state.all[0].id), { keepMobileList: !initial, scrollTop: true, initial: true });
+          /* supplementary data: fetched after the first render */
+          return Promise.all(deferred.map(function (k) { return fetchSource(k, seq); })).then(function () {
+            if (seq !== state.loadSeq) return;
+            buildModel(state.data);
+            renderAllViews();
+            var pane = document.getElementById("detailPane");
+            var hadFocus = pane && pane.contains(document.activeElement);
+            var G = state.byId[state.currentId];
+            if (G) {
+              renderDetail(G);
+              if (hadFocus) focusDetailTitle();
+            }
+          });
         });
+      }
+      function renderAllViews() {
+        renderSources();
+        renderStats();
+        renderChips();
+        renderList();
+        if (state.view === "quick") renderQuick(); else state.quickDirty = true;
+        updateStatus();
       }
 
       function buildModel(data) {
@@ -708,6 +738,7 @@
 
         state.cats = [];
         state.all = [];
+        state.byId = {};
         (data.guidelines.category || []).forEach(function (c) {
           if (!c.guidelines || !c.guidelines.length) return;
           var cat = { id: String(c.id), name: c.name, shortName: c.shortName || c.name, jp: CAT_JP[String(c.id)] || "", guidelines: [] };
@@ -770,13 +801,17 @@
       }
 
       function updateStatus() {
-        var failed = Object.keys(API).filter(function (k) { return !state.sources[k] || !state.sources[k].ok; });
+        var failed = Object.keys(API).filter(function (k) { return state.sources[k] && !state.sources[k].ok && !state.sources[k].pending; });
+        var pending = Object.keys(API).filter(function (k) { return isPending(k); });
         var g = state.sources.guidelines || {};
         var txt = "公式 API から取得済み — 本体ガイドライン: " + (g.edition || "") + " / 最終更新 " + (g.lastModified || "—");
         var dot = document.getElementById("statusDot");
         if (failed.length) {
           txt += " ／ 取得できなかったソース: " + failed.map(function (k) { return API[k].label; }).join("、") + "（該当セクションは非表示になります）";
           dot.className = "dot warn";
+        } else if (pending.length) {
+          txt += " ／ 補足データ（" + pending.map(function (k) { return API[k].label; }).join("、") + "）を読み込み中…";
+          dot.className = "dot";
         } else {
           dot.className = "dot";
         }
@@ -810,8 +845,8 @@
         document.getElementById("statsRow").innerHTML =
           stat(state.all.length, "ガイドライン") +
           stat(nCrit, "達成基準") +
-          stat(state.matchedStar, "STAR テクニック") +
-          stat(nRefs.toLocaleString("en-US"), "References") +
+          stat(isPending("star") ? "…" : state.matchedStar, "STAR テクニック") +
+          stat(isPending("enriched") ? "…" : nRefs.toLocaleString("en-US"), "References") +
           stat(state.all.filter(function (g) { return g.impact; }).length, "IR 評価あり");
         function stat(v, l) { return '<span class="stat"><b>' + v + '</b>' + esc(l) + "</span>"; }
       }
@@ -826,14 +861,14 @@
         Array.prototype.forEach.call(wrap.querySelectorAll("button"), function (b) {
           b.addEventListener("click", function () {
             state.catFilter = b.getAttribute("data-cat");
-            renderChips(); renderList(); renderQuick();
+            renderChips(); renderList(); refreshQuick();
           });
         });
       }
       function renderSources() {
         document.getElementById("srcRows").innerHTML = Object.keys(API).map(function (k) {
           var s = state.sources[k] || {};
-          var meta = s.ok ? ((s.edition || "") + (s.lastModified ? " · " + s.lastModified : "")) : ("取得失敗" + (s.error ? ": " + s.error : ""));
+          var meta = s.ok ? ((s.edition || "") + (s.lastModified ? " · " + s.lastModified : "")) : (s.pending ? "読み込み中…" : ("取得失敗" + (s.error ? ": " + s.error : "")));
           return '<div class="src-row"><span class="dot ' + (s.ok ? "ok" : "ng") + '"></span><span><span class="nm">' +
             esc(API[k].label) + '</span><br><span class="meta">' + esc(meta) + '</span><br><a href="' + esc(API[k].url) +
             '" target="_blank" rel="noopener" class="mono" style="font-size:11px;word-break:break-all">' + esc(API[k].url) + "</a></span></div>";
@@ -883,14 +918,21 @@
         if (!G) return;
         state.currentId = id;
         try { history.replaceState(null, "", "#" + encodeURIComponent(id)); } catch (e) {}
+        document.title = G.number + " " + G.title + " — WSG Reader";
         renderListSelection();
         renderDetail(G);
         if (!opts.keepMobileList) document.body.classList.add("show-detail");
         if (opts.scrollTop !== false) {
           var pane = document.getElementById("detailPane");
-          if (window.innerWidth < 1024) { window.scrollTo({ top: 0, behavior: "smooth" }); }
+          if (window.innerWidth < 1024) { window.scrollTo({ top: 0, behavior: scrollBehavior() }); }
           else if (pane) { pane.scrollIntoView({ block: "start" }); }
         }
+        /* move focus to the new heading so screen readers announce it (not on first load) */
+        if (!opts.initial) focusDetailTitle();
+      }
+      function focusDetailTitle() {
+        var t = document.getElementById("detailTitle");
+        if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
       }
       function renderListSelection() {
         Array.prototype.forEach.call(document.querySelectorAll(".g-item"), function (b) {
@@ -946,12 +988,6 @@
           '<div class="star-body">' + desc + "</div>" + exHTML + testHTML + ts + "</div>";
       }
 
-      function starMissingHTML() {
-        return '<div class="star-block star-missing"><h4 class="sub-h star">' + ICON_STAR + "STAR TECHNIQUE</h4>" +
-          '<p class="star-missing-text">STAR: 未提供（原典なし）</p>' +
-          '<p class="star-missing-desc">この達成基準には、原典の STAR にテクニックが用意されていません。表示の欠落や取得エラーではありません。</p></div>';
-      }
-
       function refsHTML(refs, critIdx) {
         if (!refs.length) return "";
         var LIMIT = 10;
@@ -966,21 +1002,22 @@
 
       function criterionHTML(c, idx) {
         var badges = "";
+        var starPending = isPending("star");
         if (c.star) badges += '<span class="badge star">' + ICON_STAR + "STAR</span>";
-        else badges += '<span class="badge nostar">STARなし</span>';
+        else if (!starPending && state.sources.star.ok) badges += '<span class="badge nostar">STARなし</span>';
         if (c.refs.length) badges += '<span class="badge refs">' + ICON_REF + "Ref " + c.refs.length + "</span>";
         var hasPanel = !!(c.star || c.refs.length);
         var panel = "";
         if (hasPanel) {
           var toggleLabel = c.star
             ? (c.refs.length ? "STAR テクニック ・ References" : "STAR テクニック")
-            : "STAR ・ References";
-          panel = '<button type="button" class="crit-toggle" data-toggle="' + idx + '" aria-expanded="false">' +
+            : "References";
+          panel = '<button type="button" class="crit-toggle" data-toggle="' + idx + '" aria-expanded="false" aria-controls="crit-panel-' + idx + '">' +
             toggleLabel + " を開く " + ICON_CHEV + "</button>" +
-            '<div class="crit-panel" id="crit-panel-' + idx + '" hidden>' + (c.star ? starHTML(c.star) : starMissingHTML()) + refsHTML(c.refs, idx) + "</div>";
+            '<div class="crit-panel" id="crit-panel-' + idx + '" hidden>' + (c.star ? starHTML(c.star) : "") + refsHTML(c.refs, idx) + "</div>";
         }
         var starNone = "";
-        if (!c.star) {
+        if (!c.star && !starPending && state.sources.star.ok) {
           starNone = '<p class="star-none" role="note"><span class="star-none-label">STAR: 未提供（原典なし）</span><span class="star-none-desc">この達成基準には STAR テクニックが用意されていません。</span></p>';
         }
         return '<section class="crit"><div class="crit-head"><h3>' + esc(c.title) + '</h3><div class="badges">' + badges + "</div></div>" +
@@ -1006,7 +1043,7 @@
         html += '<button type="button" class="back-btn" id="backBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>一覧に戻る</button>';
         html += '<div class="d-cat"><span class="no">' + esc(G.number) + "</span><span>" + esc(G.catName) +
           (G.catJp ? "（" + esc(G.catJp) + "）" : "") + "</span></div>";
-        html += '<h1 class="d-title">' + esc(G.title) + "</h1>";
+        html += '<h1 class="d-title" id="detailTitle" tabindex="-1">' + esc(G.title) + "</h1>";
         if (G.subheading) html += '<p class="d-sub">' + esc(G.subheading) + "</p>";
         html += '<div class="d-actions"><a class="spec-link" href="' + esc(G.url) + '" target="_blank" rel="noopener">' + ICON_EXT + "公式仕様でこのガイドラインを開く</a></div>";
         if (G.tags.length) {
@@ -1016,7 +1053,8 @@
         }
         html += impactHTML(G);
         html += '<div class="sec-head"><h2>達成基準 <span class="en">SUCCESS CRITERIA — ' + G.criteria.length + '</span></h2>' +
-          '<button type="button" class="text-btn" id="expandAll">STAR / References をすべて開く</button></div>';
+          (G.criteria.some(function (c) { return c.star || c.refs.length; })
+            ? '<button type="button" class="text-btn" id="expandAll">STAR / References をすべて開く</button>' : "") + "</div>";
         html += G.criteria.map(function (c, i) { return criterionHTML(c, i); }).join("");
         html += benefitsHTML(G);
         html += '<div class="prevnext">' +
@@ -1036,7 +1074,7 @@
         var back = document.getElementById("backBtn");
         if (back) back.addEventListener("click", function () {
           document.body.classList.remove("show-detail");
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          window.scrollTo({ top: 0, behavior: scrollBehavior() });
         });
         Array.prototype.forEach.call(pane.querySelectorAll(".crit-toggle"), function (btn) {
           btn.addEventListener("click", function () {
@@ -1080,7 +1118,7 @@
           box.classList.remove("show");
         }
         if (window.innerWidth < 1024) document.body.classList.remove("show-detail");
-        renderList(); renderQuick();
+        renderList(); refreshQuick();
       }
 
       /* ================= render: quick reference ================= */
@@ -1117,6 +1155,10 @@
         });
       }
 
+      function refreshQuick() {
+        if (state.view === "quick") { renderQuick(); state.quickDirty = false; } else { state.quickDirty = true; }
+      }
+
       /* ================= view switching + toolbar ================= */
       function setView(v) {
         state.view = v;
@@ -1124,7 +1166,10 @@
         document.getElementById("viewQuick").setAttribute("aria-pressed", String(v === "quick"));
         document.getElementById("readerLayout").classList.toggle("hidden", v !== "reader");
         document.getElementById("quickWrap").classList.toggle("hidden", v !== "quick");
-        if (v === "quick") { document.body.classList.remove("show-detail"); window.scrollTo({ top: 0 }); }
+        if (v === "quick") {
+          if (state.quickDirty) { renderQuick(); state.quickDirty = false; }
+          document.body.classList.remove("show-detail"); window.scrollTo({ top: 0 });
+        }
       }
 
       document.getElementById("viewReader").addEventListener("click", function () { setView("reader"); });
@@ -1132,7 +1177,7 @@
       document.getElementById("sortBtn").addEventListener("click", function () {
         state.sortByScore = !state.sortByScore;
         this.setAttribute("aria-pressed", String(state.sortByScore));
-        renderList(); renderQuick();
+        renderList(); refreshQuick();
       });
       document.getElementById("randomBtn").addEventListener("click", function () {
         if (!state.all.length) return;
@@ -1150,7 +1195,7 @@
         clearTimeout(searchTimer);
         searchTimer = setTimeout(function () {
           state.query = v;
-          renderList(); renderQuick();
+          renderList(); refreshQuick();
         }, 140);
       });
 

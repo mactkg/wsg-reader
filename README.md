@@ -38,13 +38,35 @@ Note: 4 STAR techniques are joined via a small ID-alias table in the viewer, bec
 specification anchors (see w3c/sustainableweb-wsg). The aliases become unused once
 that is fixed upstream. Criteria with no STAR technique are labelled as such.
 
+## Performance budget (WSG 3.1)
+
+This viewer follows the [W3C Web Sustainability Guidelines](https://www.w3.org/TR/web-sustainability-guidelines/)
+it displays. Budget for a first visit:
+
+| Item | Budget |
+|---|---|
+| Transfer before first render (gzip) | ≤ 100 KB (HTML ~18 KB + guidelines.json ~31 KB + impact.json ~6 KB) |
+| Requests before first render | ≤ 3 |
+| Web fonts | none (system fonts only) |
+| Third-party origins | only the W3C data source (w3c.github.io) |
+| JavaScript dependencies | none |
+
+Benefits / References (~145 KB gzip) and STAR (~67 KB gzip) are fetched after the first render,
+so they do not block reading. Sizes are measured from the upstream JSON files and change as the
+guidelines grow; re-check with the browser's DevTools (Network tab) after changes.
+
+Colours meet WCAG 2.2 AA contrast (4.5:1 or higher for text) in both light and dark mode.
+
 ## Status / disclaimer
 
 Unofficial prototype, not a W3C publication. Generated with AI (Muse); the same notice is shown on the page itself (intro and footer).
 Guideline content © W3C and its contributors, under the W3C Software and Document License;
 this viewer only renders the published data.
+The viewer code is under the MIT License (see `LICENSE`); the license does not cover the W3C guideline content it displays.
 
-## Publishing (Cloudflare Pages)
+## Publishing (Cloudflare Workers static assets)
 
-Hosted on Cloudflare Pages at https://wsg-reader.makerbox.io/ , connected to this repository
-(no build step; output directory is the repository root). Every push to `main` redeploys.
+Hosted on Cloudflare (Worker `wsg-reader`, static assets only, connected to this repository via
+Workers Builds) at https://wsg-reader.makerbox.io/ . `wrangler.jsonc` serves the repository root
+as static assets, and `.assetsignore` keeps non-site files (README, config, .git) out of the upload.
+Unknown paths get `404.html`. Every push to `main` redeploys; other branches get a preview build.
