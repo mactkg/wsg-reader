@@ -47,13 +47,13 @@ that is fixed upstream. Criteria with no STAR technique are labelled as such.
 | `styles.css` | All styles; colour tokens use `light-dark()` |
 | `js/main.js` | State, loading, event wiring (event delegation, set up once) |
 | `js/data.js` | Data sources, fetching, and the join (no DOM, so it is unit-tested) |
-| `js/html.js` | `html` tagged template that escapes every interpolated value, `md()` for STAR text, template helpers |
-| `js/icons.js` | Inline SVG icons |
+| `js/dom.js` | Template helpers: `clone()` a `<template>`, `fill()` `[data-slot]` text, keep/drop `[data-part]` blocks; `mdToHTML()` for STAR text |
 | `js/components/` | `sidebar.js`, `detail.js`, `quick.js`: render functions for each part of the page |
 | `test/` | `node --test` unit tests for the join and for escaping |
 
-Rules: text from the W3C JSON reaches the page only through `textContent`, the `html` tag
-(which escapes it), or `md()` (which escapes it and only links `http(s)` URLs). The module graph
+Rules: all markup (including SVG icons) lives in `<template>` elements in `index.html`; JS only
+clones them and fills `[data-slot]` elements. Text from the W3C JSON reaches the page only through
+`textContent`, or `mdToHTML()` for STAR text (which escapes first and only links `http(s)` URLs). The module graph
 is one level deep and every module is listed with `<link rel="modulepreload">`, so imports do not
 form a request waterfall.
 

@@ -1,6 +1,5 @@
 /* App state, loading and event wiring. Rendering lives in ./components/. */
 import { SOURCES, fetchJSON, buildModel, matches, visibleGroups } from "./data.js";
-import { html, setHTML } from "./html.js";
 import { renderStats, renderChips, renderList, markCurrent, renderSources } from "./components/sidebar.js";
 import { renderDetail, wireDetail } from "./components/detail.js";
 import { renderQuick } from "./components/quick.js";
@@ -10,7 +9,7 @@ const el = {
   main: $("appMain"), loading: $("loadingBox"), error: $("errorBox"), errList: $("errList"),
   statusText: $("statusText"), statusDot: $("statusDot"),
   stats: $("statsRow"), chips: $("catChips"), list: $("glist"), sources: $("srcRows"),
-  layout: $("readerLayout"), detail: $("detailPane"), quick: $("quickWrap"),
+  layout: $("readerLayout"), detail: $("detailPane"), quick: $("quickWrap"), quickList: $("quickList"),
   activeTag: $("activeTag"), activeTagName: $("activeTagName"),
   search: $("search"), viewReader: $("viewReader"), viewQuick: $("viewQuick"), sortBtn: $("sortBtn"),
 };
@@ -56,7 +55,7 @@ function updateStatus() {
 
 function refreshQuick() {
   if (state.view === "quick") {
-    renderQuick(el.quick, groups());
+    renderQuick(el.quickList, groups());
     state.quickDirty = false;
   } else {
     state.quickDirty = true;
@@ -125,8 +124,11 @@ function showError(keys) {
   el.loading.hidden = true;
   el.main.hidden = true;
   el.error.hidden = false;
-  setHTML(el.errList, html`${keys.filter((k) => !state.sources[k].ok)
-    .map((k) => html`<li>${SOURCES[k].url} — ${state.sources[k].error}</li>`)}`);
+  el.errList.replaceChildren(...keys.filter((k) => !state.sources[k].ok).map((k) => {
+    const li = document.createElement("li");
+    li.textContent = `${SOURCES[k].url} — ${state.sources[k].error}`;
+    return li;
+  }));
   el.statusText.textContent = "本体ガイドライン API の取得に失敗しました。";
   el.statusDot.className = "dot err";
 }

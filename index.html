@@ -11,8 +11,7 @@
     <!-- preload the whole (flat) module graph so imports don't form a waterfall -->
     <link rel="modulepreload" href="js/main.js" />
     <link rel="modulepreload" href="js/data.js" />
-    <link rel="modulepreload" href="js/html.js" />
-    <link rel="modulepreload" href="js/icons.js" />
+    <link rel="modulepreload" href="js/dom.js" />
     <link rel="modulepreload" href="js/components/sidebar.js" />
     <link rel="modulepreload" href="js/components/detail.js" />
     <link rel="modulepreload" href="js/components/quick.js" />
@@ -74,7 +73,11 @@
         </aside>
         <article class="detail-pane" id="detailPane" aria-labelledby="detailTitle"></article>
       </div>
-      <section class="quick-wrap" id="quickWrap" hidden aria-label="クイックリファレンス"></section>
+      <section class="quick-wrap" id="quickWrap" hidden aria-label="クイックリファレンス">
+        <h1><span class="en">QUICK REFERENCE</span>クイックリファレンス — 達成基準の一覧</h1>
+        <p class="lead">公式 Quick Reference と同じく、全ガイドラインの達成基準をカテゴリ順に並べたチェック用の一覧です。内容は本体ガイドライン API のライブデータで、検索・カテゴリ絞り込みがそのまま効きます。各ガイドライン名の「詳細 →」から、STAR・References・IR を統合した詳細を開けます。公式版は <a href="https://w3c.github.io/sustainableweb-ig/docs/quickref.html" target="_blank" rel="noopener">Quick Reference</a> / <a href="https://w3c.github.io/sustainableweb-ig/docs/glance.html" target="_blank" rel="noopener">At a Glance</a> を参照してください。</p>
+        <div id="quickList"></div>
+      </section>
     </main>
 
     <noscript>
@@ -102,41 +105,126 @@
       <p>非公式の試作であり、W3C の公式出版物ではありません。ガイドライン本文 © W3C and its contributors（<a href="https://www.w3.org/copyright/software-license/" target="_blank" rel="noopener">W3C Software and Document License</a>）。本サイトは公開データを表示しているだけです。</p>
     </footer>
 
-    <!-- ===== component templates (cloned by js/components/*; text is filled with textContent) ===== -->
+    <!-- ===== component templates =====
+         js/components/* clone these. Text goes into [data-slot] with textContent;
+         [data-part] blocks are removed when they don't apply. -->
+
+    <!-- sidebar -->
+    <template id="tpl-stat"><span class="stat"><b data-slot="value"></b><span data-slot="label"></span></span></template>
+    <template id="tpl-chip"><button type="button" class="chip" aria-pressed="false"><span data-slot="label"></span><span class="n" data-slot="count"></span></button></template>
     <template id="tpl-cat-block">
-      <div class="cat-block"><div class="cat-head"><span class="cat-no"></span><h2></h2><span class="cat-jp"></span></div></div>
+      <div class="cat-block"><div class="cat-head"><span class="cat-no" data-slot="no"></span><h2 data-slot="name"></h2><span class="cat-jp" data-slot="jp"></span></div></div>
     </template>
     <template id="tpl-g-item">
-      <button type="button" class="g-item"><span class="row1"><span class="no"></span><span class="ttl"></span></span><span class="row2"></span></button>
+      <button type="button" class="g-item">
+        <span class="row1"><span class="no" data-slot="no"></span><span class="ttl" data-slot="title"></span></span>
+        <span class="row2"><span class="score-chip" data-part="score"><i></i>IR <span data-slot="score"></span>/10</span><span>基準 <span data-slot="crits"></span></span><span data-part="star">STAR <span data-slot="star"></span></span><span data-part="refs">Ref <span data-slot="refs"></span></span></span>
+      </button>
+    </template>
+    <template id="tpl-list-empty"><p class="list-empty">条件に合うガイドラインがありません。検索語や絞り込みを変えてみてください。</p></template>
+    <template id="tpl-src-row">
+      <div class="src-row"><span class="dot"></span><span><span class="nm" data-slot="label"></span><br><span class="meta" data-slot="meta"></span><br><a class="mono src-url" target="_blank" rel="noopener" data-slot="url"></a></span></div>
+    </template>
+
+    <!-- detail -->
+    <template id="tpl-detail-head">
+      <div class="detail-head">
+        <button type="button" class="back-btn" data-action="back"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>一覧に戻る</button>
+        <div class="d-cat"><span class="no" data-slot="no"></span><span><span data-slot="cat"></span><span data-part="cat-jp">（<span data-slot="cat-jp"></span>）</span></span></div>
+        <h1 class="d-title" id="detailTitle" tabindex="-1" data-slot="title"></h1>
+        <p class="d-sub" data-slot="sub" data-part="sub"></p>
+        <div class="d-actions"><a class="spec-link" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>公式仕様でこのガイドラインを開く</a></div>
+        <div class="tag-row" data-part="tags"></div>
+        <div data-part="impact"></div>
+        <div class="sec-head"><h2>達成基準 <span class="en">SUCCESS CRITERIA — <span data-slot="crits"></span></span></h2>
+          <button type="button" class="text-btn" data-action="expand-all" data-part="expand-all">STAR / References をすべて開く</button></div>
+      </div>
+    </template>
+    <template id="tpl-tag"><button type="button" class="tag"></button></template>
+    <template id="tpl-impact">
+      <section class="panel" aria-label="Impact Ratings">
+        <h2>Impact Ratings <span class="en">IR SCORE</span></h2>
+        <div class="impact-grid">
+          <div class="score-big">
+            <div class="num"><span data-slot="score"></span><small> / 10</small></div>
+            <div class="lbl">Impact Score（総合スコア）</div>
+            <div class="score-bar"><i></i></div>
+            <span class="tf-chip" data-part="timeframe">効果の時間軸: <span data-slot="timeframe"></span></span>
+          </div>
+          <div>
+            <div class="ppp"></div>
+            <p class="rationale" data-part="rationale"><b>根拠 — RATIONALE</b><br><span data-slot="rationale"></span></p>
+          </div>
+        </div>
+      </section>
+    </template>
+    <template id="tpl-ppp-cell">
+      <div class="cell"><div class="k" data-slot="key"></div><div class="v"><i></i><span data-slot="rating"></span><span class="rate-jp" data-slot="rating-jp"></span></div><div class="pts" data-part="pts"><span data-slot="pts"></span> pt</div></div>
     </template>
     <template id="tpl-crit">
       <section class="crit">
-        <div class="crit-head"><h3></h3><div class="badges"></div></div>
-        <p class="crit-desc"></p>
-        <p class="star-none" role="note" hidden><span class="star-none-label">STAR: 未提供（原典なし）</span><span class="star-none-desc">この達成基準には STAR テクニックが用意されていません。</span></p>
-        <button type="button" class="crit-toggle" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-        <div class="crit-panel" hidden></div>
+        <div class="crit-head"><h3 data-slot="title"></h3>
+          <div class="badges"><span class="badge star" data-part="star"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>STAR</span><span class="badge nostar" data-part="nostar">STARなし</span><span class="badge refs" data-part="refs"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Ref <span data-slot="refs"></span></span></div></div>
+        <p class="crit-desc" data-slot="description"></p>
+        <p class="star-none" role="note" data-part="star-none"><span class="star-none-label">STAR: 未提供（原典なし）</span><span class="star-none-desc">この達成基準には STAR テクニックが用意されていません。</span></p>
+        <button type="button" class="crit-toggle" aria-expanded="false" data-part="panel"><span data-slot="toggle"></span> を開く <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="crit-panel" hidden data-part="panel"></div>
       </section>
+    </template>
+    <template id="tpl-star">
+      <div class="star-block">
+        <h4 class="sub-h star"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>STAR TECHNIQUE</h4>
+        <p class="star-title" data-slot="title"></p>
+        <p class="star-appl" data-part="applicability"></p>
+        <div class="star-body"></div>
+        <div data-part="examples"><h5 class="mini-h">EXAMPLES（事例）</h5><ul class="ex-list"></ul></div>
+        <div class="star-tests"></div>
+        <a class="ts-link" target="_blank" rel="noopener" data-part="test-suite"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg> STAR テストスイートで開く</a>
+      </div>
+    </template>
+    <template id="tpl-star-test">
+      <div class="star-test">
+        <div data-part="steps"><h5 class="mini-h">TEST（検証手順）</h5><ol class="proc"></ol></div>
+        <p class="expected" data-part="expected"><b>期待される結果</b><br><span class="expected-text"></span></p>
+      </div>
     </template>
     <template id="tpl-refs">
       <div class="refs-block">
-        <h4 class="sub-h refs"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span class="refs-count"></span></h4>
+        <h4 class="sub-h refs"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>REFERENCES（参考資料 <span data-slot="count"></span>件）</h4>
         <ul class="ref-list"></ul>
-        <button type="button" class="text-btn more-btn"></button>
+        <button type="button" class="text-btn more-btn" data-part="more">ほか <span data-slot="more"></span> 件を表示</button>
       </div>
     </template>
     <template id="tpl-ref">
-      <li><a target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span><span class="ref-title"></span><span class="host"></span></span></a></li>
+      <li><a target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span><span data-slot="title"></span><span class="host" data-slot="host"></span></span></a></li>
     </template>
+    <template id="tpl-benefits">
+      <div class="benefits">
+        <div class="sec-head"><h2>Benefits <span class="en">導入の利点</span></h2></div>
+        <p class="benefit-lead">このガイドラインに取り組むことで得られる、持続可能性そのものに限らない利点（説得材料）です。</p>
+        <div class="benefit-grid"></div>
+      </div>
+    </template>
+    <template id="tpl-benefit">
+      <div class="benefit"><div class="bl"><span data-slot="label"></span><span class="jp" data-part="jp" data-slot="jp"></span></div><p data-slot="text"></p></div>
+    </template>
+    <template id="tpl-prevnext"><div class="prevnext"></div></template>
+    <template id="tpl-pn-btn">
+      <button type="button" class="pn-btn"><span class="dir" data-slot="dir"></span><span class="t" data-slot="title"></span></button>
+    </template>
+    <template id="tpl-pn-empty"><span class="pn-btn disabled" aria-hidden="true"></span></template>
+
+    <!-- quick reference -->
     <template id="tpl-q-cat">
-      <section class="q-cat"><h2><span class="cat-no"></span><span class="cat-name"></span><span class="cat-jp"></span></h2></section>
+      <section class="q-cat"><h2><span class="cat-no" data-slot="no"></span><span data-slot="name"></span><span class="cat-jp" data-slot="jp"></span></h2></section>
     </template>
     <template id="tpl-q-g">
-      <div class="q-g"><div class="q-g-head"><span class="no"></span><h3></h3><button type="button" data-open>詳細 →</button></div></div>
+      <div class="q-g"><div class="q-g-head"><span class="no" data-slot="no"></span><h3 data-slot="title"></h3><button type="button" data-open>詳細 →</button></div></div>
     </template>
     <template id="tpl-q-crit">
-      <div class="q-crit"><span class="q-box" aria-hidden="true"></span><div><span class="ct"></span><span class="meta"></span><div class="cd"></div></div></div>
+      <div class="q-crit"><span class="q-box" aria-hidden="true"></span><div><span class="ct" data-slot="title"></span><span class="meta" data-part="meta"><span class="s" data-part="star">STAR</span><span class="r" data-part="refs">REF <span data-slot="refs"></span></span></span><div class="cd" data-slot="description"></div></div></div>
     </template>
+    <template id="tpl-q-empty"><p class="list-empty">条件に合うガイドラインがありません。</p></template>
 
     <script type="module" src="js/main.js"></script>
   </body>
