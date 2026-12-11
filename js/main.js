@@ -1,7 +1,7 @@
 /* App state, loading and event wiring. Rendering lives in ./components/. */
 import { SOURCES, fetchJSON, buildModel, matches, visibleGroups } from "./data.js";
-import { renderStats, renderChips, renderList, markCurrent, renderSources } from "./components/sidebar.js";
-import { renderDetail, wireDetail } from "./components/detail.js";
+import { renderStats, renderChips, renderList, renderSources } from "./components/sidebar.js";
+import { renderFeed, docId } from "./components/detail.js";
 import { renderQuick } from "./components/quick.js";
 
 const $ = (id) => document.getElementById(id);
@@ -9,7 +9,7 @@ const el = {
   main: $("appMain"), loading: $("loadingBox"), error: $("errorBox"), errList: $("errList"),
   statusText: $("statusText"), statusDot: $("statusDot"),
   stats: $("statsRow"), chips: $("catChips"), list: $("glist"), sources: $("srcRows"),
-  layout: $("readerLayout"), detail: $("detailPane"), quick: $("quickWrap"), quickList: $("quickList"),
+  layout: $("readerLayout"), detail: $("detailPane"), feed: $("feed"), listPane: document.querySelector(".list-pane"), toolbar: document.querySelector(".toolbar"), quick: $("quickWrap"), quickList: $("quickList"),
   activeTag: $("activeTag"), activeTagName: $("activeTagName"),
   search: $("search"), viewReader: $("viewReader"), viewQuick: $("viewQuick"), sortBtn: $("sortBtn"),
 };
@@ -25,15 +25,18 @@ const state = {
   sortByScore: false,
   view: "reader",
   currentId: null,
+  visible: [],       // groups after search/category/tag filters and sort
   quickDirty: true,
 };
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const wide = matchMedia("(min-width: 1024px)");
 const scrollBehavior = () => (reducedMotion.matches ? "auto" : "smooth");
 const isPending = (key) => !state.sources[key] || state.sources[key].pending;
 const starState = () => (isPending("star") ? "pending" : state.sources.star.ok ? "ok" : "failed");
 const filters = () => ({ query: state.query, catFilter: state.catFilter, tagFilter: state.tagFilter });
 const groups = () => visibleGroups(state.model, filters(), state.sortByScore);
+const currentDoc = () => (state.currentId ? document.getElementById(docId(state.currentId)) : null);
 
 /* ---------- rendering ---------- */
 function updateStatus() {
@@ -62,8 +65,25 @@ function refreshQuick() {
   }
 }
 
+/* Re-render the feed without moving what the reader is looking at:
+   the current guideline stays at the same place on screen. */
+function refreshFeed() {
+  const anchor = currentDoc();
+  const before = anchor?.getBoundingClientRect().top;
+  const hadFocus = el.feed.contains(document.activeElement);
+  renderFeed(el.feed, state.visible.flatMap((g) => g.guidelines), starState(), { onTag: setTagFilter });
+  const after = currentDoc();
+  if (after && spyPaused) after.scrollIntoView({ block: "start", behavior: scrollBehavior() }); // re-aim a jump that was under way
+  else if (after && anchor) scrollBy({ top: after.getBoundingClientRect().top - before, behavior: "instant" });
+  else if (anchor && el.detail.offsetParent) scrollTo({ top: 0, behavior: "instant" });
+  if (hadFocus) after?.querySelector(".d-title").focus({ preventScroll: true });
+  observeFeed();
+}
+
 function refreshList() {
-  renderList(el.list, groups(), state.currentId);
+  state.visible = groups();
+  renderList(el.list, state.visible, state.currentId);
+  refreshFeed();
   refreshQuick();
 }
 
@@ -75,28 +95,69 @@ function renderAll() {
   updateStatus();
 }
 
-function renderCurrent() {
-  const G = state.model.byId.get(state.currentId);
-  if (!G) return;
-  const idx = state.model.all.indexOf(G);
-  renderDetail(el.detail, G, { prev: state.model.all[idx - 1], next: state.model.all[idx + 1], starState: starState() });
+/* ---------- current guideline (scroll spy) ---------- */
+/* A guideline is "current" when it is the first one inside the band
+   between the toolbar and 35% of the viewport height. */
+const inBand = new Set();
+let spy = null;
+let spyPaused = false;
+let spyTimer;
+
+function observeFeed() {
+  spy?.disconnect();
+  inBand.clear();
+  spy = new IntersectionObserver((entries) => {
+    for (const e of entries) e.isIntersecting ? inBand.add(e.target) : inBand.delete(e.target);
+    if (!spyPaused) syncCurrent();
+  }, { rootMargin: `-${el.toolbar.offsetHeight}px 0px -65% 0px` });
+  for (const doc of el.feed.querySelectorAll(".g-doc")) spy.observe(doc);
 }
 
-const focusDetailTitle = () => $("detailTitle")?.focus({ preventScroll: true });
+function syncCurrent() {
+  const first = [...el.feed.children].find((doc) => inBand.has(doc));
+  if (first && first.dataset.id !== state.currentId) setCurrent(first.dataset.id, { reveal: true });
+}
 
-function selectGuideline(id, { initial = false, keepMobileList = false } = {}) {
+/* While a scroll we started is running, ignore the guidelines it passes. */
+function pauseSpy() {
+  spyPaused = true;
+  clearTimeout(spyTimer);
+  spyTimer = setTimeout(() => { spyPaused = false; syncCurrent(); }, 200);
+}
+addEventListener("scroll", () => { if (spyPaused) pauseSpy(); }, { passive: true });
+
+/** Keep the current item visible in the sidebar (wide layout only). */
+function revealInList(id) {
+  if (!wide.matches) return;
+  const item = el.list.querySelector(`.g-item[data-id="${CSS.escape(id)}"]`);
+  if (!item) return;
+  const r = item.getBoundingClientRect();
+  const p = el.listPane.getBoundingClientRect();
+  const head = 48; // room for the sticky category heading
+  if (r.top < p.top + head) el.listPane.scrollTop += r.top - p.top - head;
+  else if (r.bottom > p.bottom - 12) el.listPane.scrollTop += r.bottom - p.bottom + 12;
+}
+
+function setCurrent(id, { reveal = false } = {}) {
   const G = state.model.byId.get(id);
   if (!G) return;
   state.currentId = id;
   history.replaceState(null, "", `#${encodeURIComponent(id)}`);
   document.title = `${G.number} ${G.title} — WSG Reader`;
-  markCurrent(el.list, id);
-  renderCurrent();
+  renderList(el.list, state.visible, id);
+  if (reveal) revealInList(id);
+}
+
+function selectGuideline(id, { initial = false, scroll = true, keepMobileList = false } = {}) {
+  if (!state.model.byId.has(id)) return;
+  setCurrent(id);
   if (!keepMobileList) document.body.classList.add("show-detail");
-  if (innerWidth < 1024) scrollTo({ top: 0, behavior: scrollBehavior() });
-  else el.detail.scrollIntoView({ block: "start" });
-  /* move focus to the new heading so screen readers announce it (not on first load) */
-  if (!initial) focusDetailTitle();
+  const doc = currentDoc();
+  if (!doc || !scroll) return;
+  pauseSpy();
+  doc.scrollIntoView({ block: "start", behavior: initial ? "instant" : scrollBehavior() });
+  /* move focus to the heading so screen readers announce it (not on first load) */
+  if (!initial) doc.querySelector(".d-title").focus({ preventScroll: true });
 }
 
 function setView(view) {
@@ -108,7 +169,10 @@ function setView(view) {
   if (view === "quick") {
     if (state.quickDirty) refreshQuick();
     document.body.classList.remove("show-detail");
-    scrollTo({ top: 0 });
+    scrollTo({ top: 0, behavior: "instant" });
+  } else if (wide.matches) {
+    pauseSpy();
+    currentDoc()?.scrollIntoView({ block: "start", behavior: "instant" });
   }
 }
 
@@ -177,15 +241,12 @@ async function loadAll() {
     const h = decodeURIComponent(location.hash.slice(1));
     if (state.model.byId.has(h)) initial = h;
   } catch { /* malformed hash */ }
-  selectGuideline(initial ?? state.model.all[0]?.id, { initial: true, keepMobileList: !initial });
+  selectGuideline(initial ?? state.model.all[0]?.id, { initial: true, scroll: Boolean(initial), keepMobileList: !initial });
 
   await deferredLoad;
   if (seq !== state.loadSeq) return;
   state.model = buildModel(state.data);
   renderAll();
-  const hadFocus = el.detail.contains(document.activeElement);
-  renderCurrent();
-  if (hadFocus) focusDetailTitle();
 }
 
 /* ---------- events (wired once; containers use delegation) ---------- */
@@ -206,11 +267,15 @@ el.quick.addEventListener("click", (ev) => {
   setView("reader");
   selectGuideline(open.dataset.open);
 });
-wireDetail(el.detail, {
-  onBack: () => { document.body.classList.remove("show-detail"); scrollTo({ top: 0, behavior: scrollBehavior() }); },
-  onTag: setTagFilter,
-  onGoto: (id) => selectGuideline(id),
+el.detail.querySelector(".back-btn").addEventListener("click", () => {
+  document.body.classList.remove("show-detail");
+  el.list.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center", behavior: "instant" });
 });
+/* sticky offsets follow the toolbar height (it wraps on narrow screens) */
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty("--toolbar-h", `${el.toolbar.offsetHeight}px`);
+  if (state.model) observeFeed();
+}).observe(el.toolbar);
 el.viewReader.addEventListener("click", () => setView("reader"));
 el.viewQuick.addEventListener("click", () => setView("quick"));
 el.sortBtn.addEventListener("click", () => {
