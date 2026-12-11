@@ -63,7 +63,9 @@ Unofficial prototype, not a W3C publication. Generated with AI (Muse); the same 
 Guideline content © W3C and its contributors, under the W3C Software and Document License;
 this viewer only renders the published data.
 
-## Publishing (Cloudflare Pages)
+## Publishing (Cloudflare Workers static assets)
 
-Hosted on Cloudflare Pages at https://wsg-reader.makerbox.io/ , connected to this repository
-(no build step; output directory is the repository root). Every push to `main` redeploys.
+Hosted on Cloudflare (Worker `wsg-reader`, static assets only, connected to this repository via
+Workers Builds) at https://wsg-reader.makerbox.io/ . `wrangler.jsonc` serves the repository root
+as static assets, and `.assetsignore` keeps non-site files (README, config, .git) out of the upload.
+Unknown paths get `404.html`. Every push to `main` redeploys; other branches get a preview build.

@@ -1,0 +1,9 @@
+{
+  // Static assets only: no Worker script. Deployed by Workers Builds.
+  "name": "wsg-reader",
+  "compatibility_date": "2026-12-11",
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "404-page"
+  }
+}
