@@ -1,10 +1,11 @@
 # WSG Reader
 
-> **AI-generated site / AI生成サイト**
-> This site was generated with the AI tool **Muse**. It is an unofficial
+> **Built with AI**
+> This site was built with AI: the first version was generated with **Muse**, and the WSG
+> conformance check, fixes and deployment setup were done with **Claude**. It is an unofficial
 > prototype and may contain errors; always check the official
 > [WSG specification](https://www.w3.org/TR/web-sustainability-guidelines/).
-> このサイトは AI ツール **Muse** で生成したものです。W3C の公式出版物ではなく、誤りを含む可能性があります。
+> このサイトは AI を使って作りました。最初の生成は **Muse**、WSG 適合チェック・修正・デプロイ設定は **Claude** で行いました。W3C の公式出版物ではなく、誤りを含む可能性があります。
 > 正確な内容は公式の WSG 仕様を確認してください。
 
 A readable viewer for the [Web Sustainability Guidelines (WSG)](https://www.w3.org/TR/web-sustainability-guidelines/),
@@ -59,7 +60,7 @@ Colours meet WCAG 2.2 AA contrast (4.5:1 or higher for text) in both light and d
 
 ## Status / disclaimer
 
-Unofficial prototype, not a W3C publication. Generated with AI (Muse); the same notice is shown on the page itself (intro and footer).
+Unofficial prototype, not a W3C publication. Built with AI (Muse and Claude); the same notice is shown on the page itself (intro and footer).
 Guideline content © W3C and its contributors, under the W3C Software and Document License;
 this viewer only renders the published data.
 The viewer code is under the MIT License (see `LICENSE`); the license does not cover the W3C guideline content it displays.
