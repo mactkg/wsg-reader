@@ -1,8 +1,11 @@
 /* Right pane: every visible guideline in one scrolling feed, each with Impact Ratings,
-   success criteria (STAR + References) and Benefits. STAR/References panels are built
-   only when first opened, so the feed stays light. */
-import { clone, cloneEach, fill, parts, part, mdElement } from "../dom.js";
+   success criteria (STAR + References) and Benefits. STAR/References panels are
+   rendered only while open, so the feed stays light. */
+import { html, nothing, render } from "lit-html";
 import { flattenNumbered, hostOf } from "../data.js";
+import { mdTokens } from "../md.js";
+import { icons } from "../icons.js";
+import { emptyResult } from "./sidebar.js";
 
 const RATE_JP = { High: "高", Medium: "中", Low: "低", Indeterminate: "不定" };
 const TF_JP = { Short: "短期", Medium: "中期", Long: "長期" };
@@ -14,168 +17,167 @@ const BENEFIT_JP = {
 };
 const REF_LIMIT = 10;
 
+export const docId = (id) => `g-${id}`;
+
+/* ---------- view state (panels the reader opened) ---------- */
+const open = new Set();       // panel ids
+const allRefs = new Set();    // panel ids showing every reference
+let last = null;              // arguments of the last renderFeed(), for repaints
+const repaint = () => last && renderFeed(...last);
+
+/* ---------- small pieces ---------- */
+const md = (text) => mdTokens(text).map((t) => {
+  switch (t.type) {
+    case "link": return html`<a href=${t.href} target="_blank" rel="noopener">${t.text}</a>`;
+    case "strong": return html`<strong>${t.text}</strong>`;
+    case "em": return html`<em>${t.text}</em>`;
+    case "code": return html`<code>${t.text}</code>`;
+    default: return t.text;
+  }
+});
+
+const when = (cond, view) => (cond ? view() : nothing);
+
 function impactPanel(impact) {
   const ir = impact.impactRatings ?? {};
   const pts = impact.points ?? {};
   const score = pts.impactScore;
   const tf = ir.timeframe ?? "";
-  const panel = fill(clone("tpl-impact"), {
-    score: score ?? "–",
-    timeframe: `${tf}（${TF_JP[tf] ?? ""}）`,
-    rationale: impact.rationale,
-  });
-  parts(panel, { timeframe: Boolean(tf), rationale: Boolean(impact.rationale) });
-  panel.querySelector(".score-bar i").style.width = `${(score ?? 0) * 10}%`;
-  const cells = [["People", "人"], ["Planet", "地球環境"], ["Prosperity", "繁栄"]];
-  panel.querySelector(".ppp").append(...cloneEach("tpl-ppp-cell", cells, (cell, [en, jp]) => {
+  const cell = (en, jp) => {
     const rating = ir[en.toLowerCase()] ?? "Indeterminate";
     const p = pts[en.toLowerCase()];
-    cell.querySelector(".v").classList.add(`rate-${rating}`);
-    fill(cell, { key: `${en}（${jp}）`, rating, "rating-jp": RATE_JP[rating] ?? "", pts: p });
-    return parts(cell, { pts: p != null });
-  }));
-  return panel;
+    return html`
+      <div class="cell">
+        <div class="k">${en}（${jp}）</div>
+        <div class="v rate-${rating}"><i></i><span>${rating}</span><span class="rate-jp">${RATE_JP[rating] ?? ""}</span></div>
+        ${when(p != null, () => html`<div class="pts">${p} pt</div>`)}
+      </div>`;
+  };
+  return html`
+    <section class="panel" aria-label="Impact Ratings">
+      <h3>Impact Ratings <span class="en">IR SCORE</span></h3>
+      <div class="impact-grid">
+        <div class="score-big">
+          <div class="num">${score ?? "–"}<small> / 10</small></div>
+          <div class="lbl">Impact Score（総合スコア）</div>
+          <div class="score-bar"><i style="width: ${(score ?? 0) * 10}%"></i></div>
+          ${when(tf, () => html`<span class="tf-chip">効果の時間軸: ${tf}（${TF_JP[tf] ?? ""}）</span>`)}
+        </div>
+        <div>
+          <div class="ppp">${cell("People", "人")}${cell("Planet", "地球環境")}${cell("Prosperity", "繁栄")}</div>
+          ${when(impact.rationale, () => html`<p class="rationale"><b>根拠 — RATIONALE</b><br>${impact.rationale}</p>`)}
+        </div>
+      </div>
+    </section>`;
+}
+
+function starTest(test) {
+  const steps = flattenNumbered(test.procedure);
+  return html`
+    <div class="star-test">
+      ${when(steps.length, () => html`<h6 class="mini-h">TEST（検証手順）</h6><ol class="proc">${steps.map((s) => html`<li>${md(s)}</li>`)}</ol>`)}
+      ${when(test.expectedResults, () => html`<p class="expected"><b>期待される結果</b><br>${md(test.expectedResults)}</p>`)}
+    </div>`;
 }
 
 function starBlock(t) {
-  const block = fill(clone("tpl-star"), { title: t.title });
   const examples = flattenNumbered(t.examples);
-  parts(block, { applicability: Boolean(t.applicability), examples: examples.length > 0, "test-suite": Boolean(t.testSuite) });
-  if (t.applicability) part(block, "applicability").replaceWith(Object.assign(mdElement("p", t.applicability), { className: "star-appl" }));
-  block.querySelector(".star-body").append(...flattenNumbered(t.description).map((p) => mdElement("p", p)));
-  block.querySelector(".ex-list")?.append(...examples.map((e) => mdElement("li", e)));
-  block.querySelector(".star-tests").append(...cloneEach("tpl-star-test", t.tests ?? [], (node, test) => {
-    const steps = flattenNumbered(test.procedure);
-    parts(node, { steps: steps.length > 0, expected: Boolean(test.expectedResults) });
-    node.querySelector(".proc")?.append(...steps.map((s) => mdElement("li", s)));
-    node.querySelector(".expected-text")?.replaceWith(mdElement("span", test.expectedResults));
-    return node;
-  }));
-  if (t.testSuite) block.querySelector(".ts-link").href = t.testSuite;
-  return block;
+  return html`
+    <div class="star-block">
+      <h5 class="sub-h star">${icons.star}STAR TECHNIQUE</h5>
+      <p class="star-title">${t.title}</p>
+      ${when(t.applicability, () => html`<p class="star-appl">${md(t.applicability)}</p>`)}
+      <div class="star-body">${flattenNumbered(t.description).map((p) => html`<p>${md(p)}</p>`)}</div>
+      ${when(examples.length, () => html`<h6 class="mini-h">EXAMPLES（事例）</h6><ul class="ex-list">${examples.map((e) => html`<li>${md(e)}</li>`)}</ul>`)}
+      ${(t.tests ?? []).map(starTest)}
+      ${when(t.testSuite, () => html`<a class="ts-link" href=${t.testSuite} target="_blank" rel="noopener">${icons.external} STAR テストスイートで開く</a>`)}
+    </div>`;
 }
 
-function refsBlock(refs) {
-  const block = fill(clone("tpl-refs"), { count: refs.length, more: refs.length - REF_LIMIT });
-  parts(block, { more: refs.length > REF_LIMIT });
-  block.querySelector(".ref-list").append(...cloneEach("tpl-ref", refs, (li, r, i) => {
-    li.hidden = i >= REF_LIMIT;
-    li.querySelector("a").href = r.url;
-    return fill(li, { title: r.title, host: hostOf(r.url) });
-  }));
-  return block;
+function refsBlock(refs, panelId) {
+  const showAll = allRefs.has(panelId) || refs.length <= REF_LIMIT;
+  return html`
+    <div class="refs-block">
+      <h5 class="sub-h refs">${icons.link}REFERENCES（参考資料 ${refs.length}件）</h5>
+      <ul class="ref-list">${(showAll ? refs : refs.slice(0, REF_LIMIT)).map((r) => html`
+        <li><a href=${r.url} target="_blank" rel="noopener">${icons.link}<span>${r.title}<span class="host">${hostOf(r.url)}</span></span></a></li>`)}
+      </ul>
+      ${when(!showAll, () => html`<button type="button" class="text-btn more-btn" @click=${() => { allRefs.add(panelId); repaint(); }}>ほか ${refs.length - REF_LIMIT} 件を表示</button>`)}
+    </div>`;
 }
 
-/** Panel builders, keyed by the toggle button; run once on first open. */
-const pendingPanels = new WeakMap();
-
-function openPanel(toggle) {
-  const panel = document.getElementById(toggle.getAttribute("aria-controls"));
-  const build = pendingPanels.get(toggle);
-  if (build) {
-    panel.append(...build());
-    pendingPanels.delete(toggle);
-  }
-  toggle.setAttribute("aria-expanded", "true");
-  panel.hidden = false;
+function togglePanel(panelId) {
+  open.has(panelId) ? open.delete(panelId) : open.add(panelId);
+  repaint();
 }
 
 function criterionCard(c, panelId, starState) {
-  const card = clone("tpl-crit");
   const starKnown = starState === "ok";
   const hasPanel = Boolean(c.star || c.refs.length);
-  fill(card, {
-    title: c.title,
-    description: c.description,
-    refs: c.refs.length,
-    toggle: c.star ? (c.refs.length ? "STAR テクニック ・ References" : "STAR テクニック") : "References",
-  });
-  parts(card, {
-    star: Boolean(c.star),
-    nostar: !c.star && starKnown,
-    refs: c.refs.length > 0,
-    "star-none": !c.star && starKnown,
-    panel: hasPanel,
-  });
-  if (hasPanel) {
-    const toggle = card.querySelector(".crit-toggle");
-    card.querySelector(".crit-panel").id = panelId;
-    toggle.setAttribute("aria-controls", panelId);
-    pendingPanels.set(toggle, () => [...(c.star ? [starBlock(c.star)] : []), ...(c.refs.length ? [refsBlock(c.refs)] : [])]);
-  }
-  return card;
+  const isOpen = open.has(panelId);
+  const label = c.star ? (c.refs.length ? "STAR テクニック ・ References" : "STAR テクニック") : "References";
+  return html`
+    <section class="crit">
+      <div class="crit-head"><h4>${c.title}</h4>
+        <div class="badges">
+          ${c.star ? html`<span class="badge star">${icons.star}STAR</span>` : when(starKnown, () => html`<span class="badge nostar">STARなし</span>`)}
+          ${when(c.refs.length, () => html`<span class="badge refs">${icons.link}Ref ${c.refs.length}</span>`)}
+        </div>
+      </div>
+      <p class="crit-desc">${c.description}</p>
+      ${when(!c.star && starKnown, () => html`<p class="star-none" role="note"><span class="star-none-label">STAR: 未提供（原典なし）</span><span class="star-none-desc">この達成基準には STAR テクニックが用意されていません。</span></p>`)}
+      ${when(hasPanel, () => html`
+        <button type="button" class="crit-toggle" aria-expanded=${isOpen} aria-controls=${panelId} @click=${() => togglePanel(panelId)}>${label} を${isOpen ? "閉じる" : "開く"} ${icons.chevronDown}</button>
+        <div class="crit-panel" id=${panelId} ?hidden=${!isOpen}>
+          ${when(isOpen && c.star, () => starBlock(c.star))}
+          ${when(isOpen && c.refs.length, () => refsBlock(c.refs, panelId))}
+        </div>`)}
+    </section>`;
 }
 
-function benefitsSection(benefits) {
-  const section = clone("tpl-benefits");
-  section.querySelector(".benefit-grid").append(...cloneEach("tpl-benefit", benefits, (node, b) => {
-    fill(node, { label: b.label, jp: BENEFIT_JP[b.label], text: b.text });
-    return parts(node, { jp: Boolean(BENEFIT_JP[b.label]) });
-  }));
-  return section;
-}
+const benefitsSection = (benefits) => html`
+  <div class="benefits">
+    <div class="sec-head"><h3>Benefits <span class="en">導入の利点</span></h3></div>
+    <p class="benefit-lead">このガイドラインに取り組むことで得られる、持続可能性そのものに限らない利点（説得材料）です。</p>
+    <div class="benefit-grid">${benefits.map((b) => html`
+      <div class="benefit">
+        <div class="bl"><span>${b.label}</span>${when(BENEFIT_JP[b.label], () => html`<span class="jp">${BENEFIT_JP[b.label]}</span>`)}</div>
+        <p>${b.text}</p>
+      </div>`)}
+    </div>
+  </div>`;
 
 /** One guideline as an <article id="g-…">. */
-function guidelineDoc(G, starState) {
-  const doc = clone("tpl-g-doc");
-  doc.id = docId(G.id);
-  doc.dataset.id = G.id;
-  fill(doc, { no: G.number, cat: G.catName, "cat-jp": G.catJp, title: G.title, sub: G.subheading, crits: G.criteria.length });
-  parts(doc, {
-    "cat-jp": Boolean(G.catJp),
-    sub: Boolean(G.subheading),
-    tags: G.tags.length > 0,
-    impact: Boolean(G.impact),
-    "expand-all": G.criteria.some((c) => c.star || c.refs.length),
-  });
-  const title = doc.querySelector(".d-title");
-  title.id = `${doc.id}-title`;
-  doc.setAttribute("aria-labelledby", title.id);
-  doc.querySelector(".spec-link").href = G.url;
-  part(doc, "tags")?.append(...cloneEach("tpl-tag", G.tags, (btn, tag) => {
-    btn.dataset.tag = tag;
-    btn.textContent = tag;
-    return btn;
-  }));
-  if (G.impact) part(doc, "impact").replaceWith(impactPanel(G.impact));
-  doc.querySelector(".crits").append(...G.criteria.map((c, i) => criterionCard(c, `${doc.id}-c${i}`, starState)));
-  if (G.benefits.length) doc.append(benefitsSection(G.benefits));
-  return doc;
+function guidelineDoc(G, starState, onTag) {
+  const id = docId(G.id);
+  const panelIds = G.criteria.map((c, i) => `${id}-c${i}`);
+  const expandable = panelIds.filter((_, i) => G.criteria[i].star || G.criteria[i].refs.length);
+  const allOpen = expandable.every((p) => open.has(p));
+  const expandAll = () => { for (const p of expandable) open.add(p); repaint(); };
+  return html`
+    <article class="g-doc" id=${id} data-id=${G.id} aria-labelledby="${id}-title">
+      <div class="d-cat"><span class="no">${G.number}</span><span>${G.catName}${when(G.catJp, () => `（${G.catJp}）`)}</span></div>
+      <h2 class="d-title" id="${id}-title" tabindex="-1">${G.title}</h2>
+      ${when(G.subheading, () => html`<p class="d-sub">${G.subheading}</p>`)}
+      <div class="d-actions"><a class="spec-link" href=${G.url} target="_blank" rel="noopener">${icons.external}公式仕様でこのガイドラインを開く</a></div>
+      ${when(G.tags.length, () => html`<div class="tag-row">${G.tags.map((tag) => html`<button type="button" class="tag" @click=${() => onTag(tag)}>${tag}</button>`)}</div>`)}
+      ${when(G.impact, () => impactPanel(G.impact))}
+      <div class="sec-head"><h3>達成基準 <span class="en">SUCCESS CRITERIA — ${G.criteria.length}</span></h3>
+        ${when(expandable.length && !allOpen, () => html`<button type="button" class="text-btn" @click=${expandAll}>STAR / References をすべて開く</button>`)}
+      </div>
+      <div class="crits">${G.criteria.map((c, i) => criterionCard(c, panelIds[i], starState))}</div>
+      ${when(G.benefits.length, () => benefitsSection(G.benefits))}
+    </article>`;
 }
-
-export const docId = (id) => `g-${id}`;
 
 /**
  * Render guidelines into the feed, in list order.
  * @param {HTMLElement} feed
  * @param {object[]} guidelines
  * @param {"ok"|"pending"|"failed"} starState
+ * @param {{onTag: (tag: string) => void}} handlers
  */
-export function renderFeed(feed, guidelines, starState) {
-  if (!guidelines.length) {
-    feed.replaceChildren(clone("tpl-list-empty"));
-    return;
-  }
-  feed.replaceChildren(...guidelines.map((G) => guidelineDoc(G, starState)));
-}
-
-/** Click handling for the detail pane (event delegation; wired once). */
-export function wireDetail(pane, { onBack, onTag }) {
-  pane.addEventListener("click", (ev) => {
-    const target = ev.target.closest("button");
-    if (!target || !pane.contains(target)) return;
-    if (target.classList.contains("crit-toggle")) {
-      if (target.getAttribute("aria-expanded") === "true") {
-        target.setAttribute("aria-expanded", "false");
-        document.getElementById(target.getAttribute("aria-controls")).hidden = true;
-      } else openPanel(target);
-    } else if (target.classList.contains("more-btn")) {
-      for (const li of target.closest(".refs-block").querySelectorAll(".ref-list li[hidden]")) li.hidden = false;
-      target.remove();
-    } else if (target.dataset.action === "expand-all") {
-      for (const btn of target.closest(".g-doc").querySelectorAll(".crit-toggle")) openPanel(btn);
-      target.remove();
-    } else if (target.dataset.action === "back") onBack();
-    else if (target.dataset.tag) onTag(target.dataset.tag);
-  });
+export function renderFeed(feed, guidelines, starState, handlers) {
+  last = [feed, guidelines, starState, handlers];
+  render(guidelines.length ? guidelines.map((G) => guidelineDoc(G, starState, handlers.onTag)) : emptyResult, feed);
 }

@@ -1,7 +1,7 @@
 /* App state, loading and event wiring. Rendering lives in ./components/. */
 import { SOURCES, fetchJSON, buildModel, matches, visibleGroups } from "./data.js";
-import { renderStats, renderChips, renderList, markCurrent, renderSources } from "./components/sidebar.js";
-import { renderFeed, wireDetail, docId } from "./components/detail.js";
+import { renderStats, renderChips, renderList, renderSources } from "./components/sidebar.js";
+import { renderFeed, docId } from "./components/detail.js";
 import { renderQuick } from "./components/quick.js";
 
 const $ = (id) => document.getElementById(id);
@@ -25,6 +25,7 @@ const state = {
   sortByScore: false,
   view: "reader",
   currentId: null,
+  visible: [],       // groups after search/category/tag filters and sort
   quickDirty: true,
 };
 
@@ -70,7 +71,7 @@ function refreshFeed() {
   const anchor = currentDoc();
   const before = anchor?.getBoundingClientRect().top;
   const hadFocus = el.feed.contains(document.activeElement);
-  renderFeed(el.feed, groups().flatMap((g) => g.guidelines), starState());
+  renderFeed(el.feed, state.visible.flatMap((g) => g.guidelines), starState(), { onTag: setTagFilter });
   const after = currentDoc();
   if (after && spyPaused) after.scrollIntoView({ block: "start", behavior: scrollBehavior() }); // re-aim a jump that was under way
   else if (after && anchor) scrollBy({ top: after.getBoundingClientRect().top - before, behavior: "instant" });
@@ -80,7 +81,8 @@ function refreshFeed() {
 }
 
 function refreshList() {
-  renderList(el.list, groups(), state.currentId);
+  state.visible = groups();
+  renderList(el.list, state.visible, state.currentId);
   refreshFeed();
   refreshQuick();
 }
@@ -142,7 +144,7 @@ function setCurrent(id, { reveal = false } = {}) {
   state.currentId = id;
   history.replaceState(null, "", `#${encodeURIComponent(id)}`);
   document.title = `${G.number} ${G.title} — WSG Reader`;
-  markCurrent(el.list, id);
+  renderList(el.list, state.visible, id);
   if (reveal) revealInList(id);
 }
 
@@ -265,12 +267,9 @@ el.quick.addEventListener("click", (ev) => {
   setView("reader");
   selectGuideline(open.dataset.open);
 });
-wireDetail(el.detail, {
-  onBack: () => {
-    document.body.classList.remove("show-detail");
-    el.list.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center", behavior: "instant" });
-  },
-  onTag: setTagFilter,
+el.detail.querySelector(".back-btn").addEventListener("click", () => {
+  document.body.classList.remove("show-detail");
+  el.list.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center", behavior: "instant" });
 });
 /* sticky offsets follow the toolbar height (it wraps on narrow screens) */
 new ResizeObserver(() => {
