@@ -22,7 +22,7 @@ view are included. The layout is mobile-friendly.
 
 ## How it works
 
-This is a single static HTML file (`index.html`). Nothing is baked in: on every load it
+A static site with no build step and no dependencies. Nothing is baked in: on every load it
 fetches the official W3C JSON APIs and joins them in the browser by guideline ID and
 success-criterion ID, so updates to the guidelines are reflected automatically.
 
@@ -39,6 +39,35 @@ Note: 4 STAR techniques are joined via a small ID-alias table in the viewer, bec
 specification anchors (see w3c/sustainableweb-wsg). The aliases become unused once
 that is fixed upstream. Criteria with no STAR technique are labelled as such.
 
+### Code layout
+
+| Path | Role |
+|---|---|
+| `index.html` | Page markup and the `<template>` elements that components clone |
+| `styles.css` | All styles; colour tokens use `light-dark()` |
+| `js/main.js` | State, loading, event wiring (event delegation, set up once) |
+| `js/data.js` | Data sources, fetching, and the join (no DOM, so it is unit-tested) |
+| `js/html.js` | `html` tagged template that escapes every interpolated value, `md()` for STAR text, template helpers |
+| `js/icons.js` | Inline SVG icons |
+| `js/components/` | `sidebar.js`, `detail.js`, `quick.js`: render functions for each part of the page |
+| `test/` | `node --test` unit tests for the join and for escaping |
+
+Rules: text from the W3C JSON reaches the page only through `textContent`, the `html` tag
+(which escapes it), or `md()` (which escapes it and only links `http(s)` URLs). The module graph
+is one level deep and every module is listed with `<link rel="modulepreload">`, so imports do not
+form a request waterfall.
+
+Run the tests (Node.js 20+, nothing to install):
+
+```sh
+node --test
+```
+
+### Browser support
+
+[Baseline](https://web.dev/baseline) Widely available features only (ES modules,
+`<template>`, `light-dark()`, `AbortSignal.timeout()`, `Array.prototype.toSorted()`, etc.).
+
 ## Performance budget (WSG 3.1)
 
 This viewer follows the [W3C Web Sustainability Guidelines](https://www.w3.org/TR/web-sustainability-guidelines/)
@@ -46,8 +75,8 @@ it displays. Budget for a first visit:
 
 | Item | Budget |
 |---|---|
-| Transfer before first render (gzip) | ≤ 100 KB (HTML ~18 KB + guidelines.json ~31 KB + impact.json ~6 KB) |
-| Requests before first render | ≤ 3 |
+| Transfer before first render (gzip) | ≤ 100 KB (HTML/CSS/JS ~20 KB + guidelines.json ~31 KB + impact.json ~6 KB) |
+| Requests before first render | ≤ 12 (9 same-origin files over HTTP/2, preloaded in parallel, + 2 JSON) |
 | Web fonts | none (system fonts only) |
 | Third-party origins | only the W3C data source (w3c.github.io) |
 | JavaScript dependencies | none |
