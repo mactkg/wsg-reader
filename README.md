@@ -44,8 +44,7 @@ Unofficial prototype, not a W3C publication. Generated with AI (Muse); the same 
 Guideline content © W3C and its contributors, under the W3C Software and Document License;
 this viewer only renders the published data.
 
-## Publishing (GitHub Pages)
+## Publishing (Cloudflare Pages)
 
-1. Create a public repository (e.g. `wsg-reader`) and push this folder to `main`.
-2. In the repository settings, enable **Pages → Deploy from a branch → `main` / (root)**.
-3. The site will be available at `https://<username>.github.io/wsg-reader/`.
+Hosted on Cloudflare Pages at https://wsg-reader.makerbox.io/ , connected to this repository
+(no build step; output directory is the repository root). Every push to `main` redeploys.
