@@ -1,0 +1,1160 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>WSG Reader</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f2f7f2;
+        --surface: #ffffff;
+        --surface-2: #e9f2ea;
+        --surface-3: #dceadd;
+        --ink: #152219;
+        --ink-2: #43544a;
+        --ink-3: #718276;
+        --line: #d3e0d4;
+        --line-strong: #b9cfba;
+        --accent: #177245;
+        --accent-strong: #0e5a34;
+        --accent-soft: #e2f2e6;
+        --amber: #b45309;
+        --amber-soft: #fdf0dd;
+        --slate-soft: #e8ece9;
+        --star: #6d4fc2;
+        --star-soft: #efeafd;
+        --ref: #0e7490;
+        --ref-soft: #e0f4f9;
+        --danger: #b3261e;
+        --danger-soft: #fbe9e7;
+        --radius: 14px;
+        --font-sans: "IBM Plex Sans", "IBM Plex Sans JP", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+        --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c130e;
+          --surface: #141d16;
+          --surface-2: #1a261d;
+          --surface-3: #223128;
+          --ink: #e7f0e8;
+          --ink-2: #b3c4b6;
+          --ink-3: #84977f;
+          --line: #26362a;
+          --line-strong: #38503d;
+          --accent: #4cc38a;
+          --accent-strong: #7bd8ab;
+          --accent-soft: #173325;
+          --amber: #f2b25c;
+          --amber-soft: #33270f;
+          --slate-soft: #232d26;
+          --star: #b79ffa;
+          --star-soft: #2a2145;
+          --ref: #5cc8de;
+          --ref-soft: #12333d;
+          --danger: #ff9d94;
+          --danger-soft: #3d1713;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+      html, body { overflow-x: clip; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1, h2, h3, h4, h5, p, ul, ol, figure { margin: 0; }
+      ul, ol { padding: 0; list-style: none; }
+      a { color: var(--accent-strong); text-underline-offset: 3px; }
+      a:hover { text-decoration-thickness: 2px; }
+      button { font-family: inherit; cursor: pointer; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+      .mono { font-family: var(--font-mono); }
+
+      /* ---------- toolbar ---------- */
+      .toolbar {
+        position: sticky; top: 0; z-index: 40;
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        padding: 10px 16px;
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line);
+      }
+      .search-wrap {
+        flex: 1 1 260px; display: flex; align-items: center; gap: 8px;
+        background: var(--surface); border: 1px solid var(--line-strong);
+        border-radius: 999px; padding: 0 14px; min-height: 2.5rem;
+      }
+      .search-wrap svg { flex: none; color: var(--ink-3); }
+      .search-wrap input {
+        flex: 1; border: 0; background: transparent; color: var(--ink);
+        font: inherit; font-size: 15px; min-height: 2.4rem; min-width: 0;
+      }
+      .search-wrap input:focus { outline: none; }
+      .search-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+      .seg {
+        display: inline-flex; background: var(--surface-2); border: 1px solid var(--line);
+        border-radius: 999px; padding: 3px; gap: 2px;
+      }
+      .seg button {
+        border: 0; background: transparent; color: var(--ink-2);
+        border-radius: 999px; padding: 4px 14px; font-size: 13.5px; font-weight: 600;
+        display: inline-flex; align-items: center; gap: 6px; min-height: 2.25rem;
+      }
+      .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(10, 40, 20, .14); }
+      .tool-btn {
+        display: inline-flex; align-items: center; gap: 7px;
+        background: var(--surface); border: 1px solid var(--line-strong); color: var(--ink);
+        border-radius: 999px; padding: 4px 14px; font-size: 13.5px; font-weight: 600; min-height: 2.5rem;
+      }
+      .tool-btn:hover { border-color: var(--accent); color: var(--accent-strong); }
+      .tool-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+
+      /* ---------- status strip ---------- */
+      .status-strip {
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        padding: 8px 16px; font-size: 12.5px; color: var(--ink-2);
+        border-bottom: 1px solid var(--line);
+      }
+      .status-strip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+      .status-strip .dot.warn { background: var(--amber); }
+      .status-strip .dot.err { background: var(--danger); }
+      .status-strip .sep { color: var(--line-strong); }
+
+      /* ---------- layout ---------- */
+      .reader-layout {
+        display: grid; grid-template-columns: 356px minmax(0, 1fr);
+        gap: 0; max-width: 1440px; margin: 0 auto; align-items: start;
+      }
+      .list-pane {
+        position: sticky; top: 61px; max-height: calc(100dvh - 61px);
+        overflow-y: auto; padding: 20px 16px 28px 20px;
+        scrollbar-width: thin;
+      }
+      .detail-pane { padding: 24px 28px 48px 12px; min-width: 0; }
+
+      .intro h1 { font-size: 24px; line-height: 1.3; letter-spacing: -.01em; font-weight: 700; }
+      .intro h1 .en { display: block; font-size: 13px; font-weight: 600; color: var(--accent-strong); letter-spacing: .04em; margin-bottom: 4px; }
+      .intro .lead { margin-top: 8px; font-size: 13.5px; color: var(--ink-2); }
+      .stats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+      .stat {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+        padding: 6px 10px; font-size: 12px; color: var(--ink-2);
+        display: inline-flex; align-items: baseline; gap: 5px;
+      }
+      .stat b { font-family: var(--font-mono); font-size: 15px; color: var(--ink); font-weight: 600; }
+
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+      .chip {
+        border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
+        border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 600; min-height: 2.25rem;
+      }
+      .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+      .chip .n { font-family: var(--font-mono); font-size: 11.5px; opacity: .75; margin-left: 4px; }
+      .active-tag {
+        margin-top: 12px; display: none; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2);
+      }
+      .active-tag.show { display: flex; }
+      .active-tag button { border: 0; background: var(--accent-soft); color: var(--accent-strong); border-radius: 999px; padding: 2px 10px; font-weight: 700; font-size: 12.5px; }
+
+      .cat-block { margin-top: 22px; }
+      .cat-head { display: flex; align-items: baseline; gap: 8px; padding: 0 4px 8px; }
+      .cat-head .cat-no { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--accent-strong); }
+      .cat-head h2 { font-size: 14.5px; font-weight: 700; }
+      .cat-head .cat-jp { font-size: 12px; color: var(--ink-3); }
+      .g-item {
+        display: block; width: 100%; text-align: left;
+        background: transparent; border: 1px solid transparent; border-radius: 12px;
+        padding: 9px 12px; color: var(--ink);
+      }
+      .g-item:hover { background: var(--surface); }
+      .g-item[aria-current="true"] { background: var(--surface); border-color: var(--line-strong); box-shadow: 0 1px 5px rgba(10, 40, 20, .08); }
+      .g-item .row1 { display: flex; gap: 9px; align-items: baseline; }
+      .g-item .no { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--accent-strong); flex: none; }
+      .g-item .ttl { font-size: 14px; font-weight: 600; line-height: 1.45; }
+      .g-item .row2 { display: flex; gap: 10px; align-items: center; margin-top: 5px; padding-left: 37px; font-size: 11.5px; color: var(--ink-3); flex-wrap: wrap; }
+      .score-chip { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-weight: 600; }
+      .score-chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+      .score-hi i { background: #2f9e5f; } .score-mid i { background: #d9930d; } .score-lo i { background: #8a9a8d; }
+      .list-empty { padding: 28px 8px; color: var(--ink-2); font-size: 14px; }
+
+      .ai-note { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-2); color: var(--ink-2); font-size: 13px; line-height: 1.6; }
+      .site-footer { border-top: 1px solid var(--line); padding: 18px 20px calc(18px + env(safe-area-inset-bottom, 0px)); color: var(--ink-3); font-size: 12.5px; line-height: 1.7; text-align: center; }
+      .site-footer p { margin: 2px 0; }
+      .site-footer a { color: inherit; }
+      .sources { margin-top: 30px; border-top: 1px solid var(--line); padding-top: 16px; }
+      .sources h2 { font-size: 12px; letter-spacing: .08em; color: var(--ink-3); font-weight: 700; margin-bottom: 10px; }
+      .src-row { display: flex; gap: 8px; align-items: flex-start; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 12.5px; }
+      .src-row:last-child { border-bottom: 0; }
+      .src-row .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--ink-3); }
+      .src-row .dot.ok { background: #2f9e5f; } .src-row .dot.ng { background: var(--danger); }
+      .src-row .nm { font-weight: 600; color: var(--ink); }
+      .src-row .meta { color: var(--ink-3); font-family: var(--font-mono); font-size: 11.5px; }
+      .src-links { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; }
+
+      /* ---------- detail ---------- */
+      .back-btn {
+        display: none; align-items: center; gap: 6px; border: 1px solid var(--line-strong);
+        background: var(--surface); color: var(--ink); border-radius: 999px;
+        padding: 4px 14px 4px 10px; font-weight: 600; font-size: 13.5px; margin-bottom: 16px; min-height: 2.5rem;
+      }
+      .d-cat { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); }
+      .d-cat .no { font-family: var(--font-mono); font-weight: 600; font-size: 13px; color: var(--bg); background: var(--accent); border-radius: 7px; padding: 1px 8px; }
+      .d-title { font-size: clamp(24px, 3.4vw, 34px); line-height: 1.25; font-weight: 700; letter-spacing: -.015em; margin-top: 10px; }
+      .d-sub { margin-top: 10px; font-size: 16px; line-height: 1.6; color: var(--ink-2); max-width: 46em; }
+      .d-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; align-items: center; }
+      .spec-link {
+        display: inline-flex; align-items: center; gap: 7px; min-height: 2.5rem;
+        border: 1px solid var(--line-strong); background: var(--surface); border-radius: 999px;
+        padding: 4px 16px; font-size: 13.5px; font-weight: 600; color: var(--ink); text-decoration: none;
+      }
+      .spec-link:hover { border-color: var(--accent); color: var(--accent-strong); }
+      .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+      .tag {
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+        border-radius: 999px; padding: 2px 11px; font-size: 12.5px; min-height: 2rem;
+      }
+      .tag:hover { border-color: var(--accent); color: var(--accent-strong); }
+
+      .panel {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 20px 22px; margin-top: 22px;
+        min-width: 0; max-width: 100%; overflow-wrap: break-word;
+      }
+      .panel > h2, .sec-head h2 {
+        font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 9px;
+      }
+      .panel > h2 .en, .sec-head h2 .en { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .07em; color: var(--ink-3); text-transform: uppercase; }
+      .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
+      .sec-head .note { font-size: 12.5px; color: var(--ink-3); }
+      .text-btn { border: 0; background: transparent; color: var(--accent-strong); font-weight: 600; font-size: 13px; padding: 4px 8px; }
+
+      /* impact */
+      .impact-grid { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 22px; margin-top: 14px; min-width: 0; }
+      .impact-grid > * { min-width: 0; }
+      .score-big { text-align: left; min-width: 0; }
+      .score-big .num { font-family: var(--font-mono); font-size: 52px; font-weight: 600; line-height: 1; }
+      .score-big .num small { font-size: 20px; color: var(--ink-3); }
+      .score-big .lbl { font-size: 12px; color: var(--ink-2); margin-top: 6px; overflow-wrap: break-word; }
+      .score-bar { height: 8px; border-radius: 99px; background: var(--surface-2); margin-top: 10px; overflow: hidden; max-width: 100%; }
+      .score-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+      .ppp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; min-width: 0; }
+      .ppp .cell { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; min-width: 0; overflow-wrap: break-word; }
+      .ppp .k { font-size: 11.5px; color: var(--ink-2); font-weight: 600; letter-spacing: .03em; overflow-wrap: break-word; }
+      .ppp .v { font-size: 16px; font-weight: 700; margin-top: 2px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }
+      .ppp .v i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+      .ppp .pts { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
+      .rate-High i { background: #2f9e5f; } .rate-Medium i { background: #d9930d; }
+      .rate-Low i { background: #8a9a8d; } .rate-Indeterminate i { background: transparent; border: 2px dashed var(--ink-3); width: 6px; height: 6px; }
+      .rationale { margin-top: 14px; font-size: 14px; color: var(--ink-2); border-top: 1px dashed var(--line); padding-top: 12px; overflow-wrap: break-word; word-break: break-word; min-width: 0; }
+      .rationale b { color: var(--ink); font-size: 12px; letter-spacing: .05em; }
+      .tf-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; background: var(--surface-2); border-radius: 999px; padding: 3px 11px; margin-top: 10px; max-width: 100%; flex-wrap: wrap; overflow-wrap: break-word; }
+
+      /* criteria */
+      .crit {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 18px 20px; margin-top: 12px;
+      }
+      .crit-head { display: flex; align-items: flex-start; gap: 10px; }
+      .crit-head h3 { font-size: 16.5px; font-weight: 700; line-height: 1.4; flex: 1; }
+      .badges { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+      .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 9px; min-height: 1.6rem; }
+      .badge.star { background: var(--star-soft); color: var(--star); }
+      .badge.refs { background: var(--ref-soft); color: var(--ref); }
+      .badge.nostar { background: var(--slate-soft); color: var(--ink-2); }
+      .star-none { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; background: var(--surface-2); border: 1px dashed var(--line-strong); border-radius: 10px; padding: 9px 12px; font-size: 13px; max-width: 52em; overflow-wrap: break-word; }
+      .star-none-label { font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+      .star-none-desc { color: var(--ink-3); font-size: 12.5px; }
+      .star-missing { padding: 2px 0 4px; }
+      .star-missing-text { margin-top: 6px; font-size: 13.5px; color: var(--ink-2); font-weight: 600; }
+      .star-missing-desc { margin-top: 4px; font-size: 13px; color: var(--ink-3); max-width: 52em; }
+      .crit-desc { margin-top: 8px; font-size: 14.5px; color: var(--ink-2); max-width: 52em; }
+      .crit-toggle {
+        margin-top: 12px; display: inline-flex; align-items: center; gap: 7px;
+        border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+        border-radius: 999px; padding: 3px 14px; font-size: 13px; font-weight: 600; min-height: 2.25rem;
+      }
+      .crit-toggle:hover { border-color: var(--accent); }
+      .crit-toggle svg { transition: transform .18s ease; }
+      .crit-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+      .crit-panel { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 16px; }
+      .crit-panel[hidden] { display: none; }
+      .sub-h { font-size: 12px; font-weight: 700; letter-spacing: .07em; display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+      .sub-h.star { color: var(--star); } .sub-h.refs { color: var(--ref); }
+      .star-title { font-size: 16px; font-weight: 700; line-height: 1.45; }
+      .star-appl { margin-top: 6px; font-size: 13px; color: var(--ink-2); font-style: italic; }
+      .star-body p { margin-top: 10px; font-size: 14.5px; max-width: 52em; }
+      .star-body p:first-child { margin-top: 12px; }
+      .mini-h { font-size: 12.5px; font-weight: 700; color: var(--ink-2); margin-top: 16px; margin-bottom: 6px; }
+      .ex-list li { font-size: 14px; margin-top: 7px; padding-left: 18px; position: relative; max-width: 52em; }
+      .ex-list li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; border-radius: 2px; background: var(--star); opacity: .55; }
+      .proc { counter-reset: step; margin-top: 4px; }
+      .proc li { font-size: 14px; margin-top: 7px; padding-left: 34px; position: relative; max-width: 52em; }
+      .proc li::before {
+        counter-increment: step; content: counter(step);
+        position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%;
+        background: var(--star-soft); color: var(--star); font-family: var(--font-mono);
+        font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center;
+      }
+      .expected { margin-top: 10px; font-size: 13.5px; background: var(--surface-2); border-radius: 10px; padding: 10px 14px; max-width: 52em; }
+      .expected b { font-size: 12px; letter-spacing: .04em; }
+      .ts-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 13.5px; font-weight: 600; }
+      .refs-block { margin-top: 20px; }
+      .refs-block:first-child { margin-top: 0; }
+      .ref-list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 22px; }
+      .ref-list li a {
+        display: flex; gap: 7px; align-items: flex-start; padding: 6px 4px; font-size: 13.5px;
+        border-radius: 8px; text-decoration: none; color: var(--ink); min-height: 2.25rem;
+      }
+      .ref-list li a:hover { background: var(--ref-soft); }
+      .ref-list li a svg { flex: none; margin-top: 3px; color: var(--ref); }
+      .ref-list li a .host { display: block; font-size: 11.5px; color: var(--ink-3); font-family: var(--font-mono); }
+      .more-btn { margin-top: 8px; }
+
+      /* benefits */
+      .benefit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 10px; margin-top: 12px; }
+      .benefit { background: var(--surface-2); border-radius: 12px; padding: 13px 15px; }
+      .benefit .bl { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--accent-strong); display: flex; align-items: center; gap: 7px; }
+      .benefit .bl .jp { color: var(--ink-3); font-weight: 500; letter-spacing: 0; }
+      .benefit p { margin-top: 6px; font-size: 13.5px; color: var(--ink-2); }
+
+      /* prev next */
+      .prevnext { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 34px; }
+      .pn-btn {
+        text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 14px 16px; color: var(--ink); min-height: 4rem;
+      }
+      .pn-btn:hover { border-color: var(--accent); }
+      .pn-btn.next { text-align: right; }
+      .pn-btn .dir { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; color: var(--ink-3); display: flex; align-items: center; gap: 6px; }
+      .pn-btn.next .dir { justify-content: flex-end; }
+      .pn-btn .t { font-size: 14px; font-weight: 600; margin-top: 4px; line-height: 1.45; display: block; }
+      .pn-btn.disabled { opacity: .35; pointer-events: none; }
+
+      /* ---------- quick reference ---------- */
+      .quick-wrap { max-width: 1060px; margin: 0 auto; padding: 22px 20px 56px; }
+      .quick-wrap > h1 { font-size: 22px; font-weight: 700; }
+      .quick-wrap > h1 .en { display: block; font-size: 12.5px; font-family: var(--font-mono); font-weight: 600; letter-spacing: .06em; color: var(--accent-strong); margin-bottom: 4px; }
+      .quick-wrap .lead { margin-top: 8px; font-size: 14px; color: var(--ink-2); max-width: 46em; }
+      .q-cat { margin-top: 30px; }
+      .q-cat > h2 { font-size: 17px; font-weight: 700; display: flex; gap: 9px; align-items: baseline; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+      .q-cat > h2 .cat-no { font-family: var(--font-mono); font-size: 13px; color: var(--accent-strong); }
+      .q-cat > h2 .cat-jp { font-size: 12.5px; color: var(--ink-3); font-weight: 500; }
+      .q-g { margin-top: 18px; }
+      .q-g-head { display: flex; align-items: baseline; gap: 9px; }
+      .q-g-head .no { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; color: var(--accent-strong); flex: none; }
+      .q-g-head h3 { font-size: 15.5px; font-weight: 700; flex: 1; line-height: 1.45; }
+      .q-g-head button { border: 0; background: transparent; color: var(--accent-strong); font-size: 12.5px; font-weight: 700; padding: 4px 6px; white-space: nowrap; }
+      .q-crit { display: flex; gap: 10px; padding: 8px 0 8px 34px; border-bottom: 1px dashed var(--line); align-items: flex-start; }
+      .q-crit:last-child { border-bottom: 0; }
+      .q-box { flex: none; width: 17px; height: 17px; border: 1.8px solid var(--line-strong); border-radius: 5px; margin-top: 3px; background: var(--surface); }
+      .q-crit .ct { font-weight: 600; font-size: 14px; }
+      .q-crit .cd { font-size: 13px; color: var(--ink-2); }
+      .q-crit .meta { display: inline-flex; gap: 8px; margin-left: 8px; font-size: 11px; font-weight: 700; vertical-align: 2px; }
+      .q-crit .meta .s { color: var(--star); } .q-crit .meta .r { color: var(--ref); }
+
+      /* ---------- states ---------- */
+      .state-box { max-width: 560px; margin: 60px auto; padding: 0 20px; text-align: left; }
+      .state-box h1 { font-size: 20px; font-weight: 700; }
+      .state-box p { margin-top: 10px; color: var(--ink-2); font-size: 14.5px; }
+      .spinner {
+        width: 34px; height: 34px; border-radius: 50%; margin-bottom: 18px;
+        border: 3px solid var(--line); border-top-color: var(--accent);
+        animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+      .retry-btn {
+        margin-top: 18px; display: inline-flex; align-items: center; gap: 8px;
+        background: var(--accent); color: #fff; border: 0; border-radius: 999px;
+        padding: 6px 20px; font-weight: 700; font-size: 14px; min-height: 2.6rem;
+      }
+      @media (prefers-color-scheme: dark) { .retry-btn { color: #0c130e; } }
+      .err-list { margin-top: 12px; font-size: 13px; color: var(--ink-2); }
+      .err-list li { margin-top: 4px; font-family: var(--font-mono); font-size: 12px; }
+
+      .hidden { display: none !important; }
+
+      /* ---------- responsive ---------- */
+      @media (max-width: 1023px) {
+        .reader-layout { grid-template-columns: minmax(0, 1fr); }
+        .list-pane { position: static; max-height: none; overflow: visible; padding: 18px 16px 30px; min-width: 0; }
+        .detail-pane { padding: 18px 16px 44px; min-width: 0; max-width: 100%; }
+        .back-btn { display: inline-flex; }
+        body.show-detail .list-pane { display: none; }
+        body:not(.show-detail) .detail-pane { display: none; }
+        .impact-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+        .ref-list { grid-template-columns: 1fr; }
+        .prevnext { grid-template-columns: 1fr; }
+        .q-crit { padding-left: 10px; }
+      }
+      @media (max-width: 640px) {
+        .panel { padding: 16px 14px; border-radius: 12px; }
+        .crit { padding: 16px 14px; }
+        .impact-grid { gap: 16px; }
+        .score-big .num { font-size: 42px; }
+        .score-big .num small { font-size: 17px; }
+        /* People / Planet / Prosperity: 3 columns cannot fit a phone —
+           stack them full-width so long ratings like "Indeterminate" never overflow */
+        .ppp { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+        .ppp .cell { display: flex; align-items: baseline; gap: 10px 12px; flex-wrap: wrap; padding: 10px 12px; }
+        .ppp .k { flex: 1 1 110px; }
+        .ppp .v { margin-top: 0; font-size: 15.5px; flex: 0 1 auto; }
+        .ppp .pts { margin-left: auto; }
+        .tf-chip { border-radius: 10px; }
+        .d-title { overflow-wrap: break-word; }
+        .crit-head { flex-wrap: wrap; }
+        .crit-head h3 { overflow-wrap: break-word; min-width: 0; }
+      }
+      @media (max-width: 380px) {
+        .detail-pane { padding-left: 12px; padding-right: 12px; }
+        .panel { padding: 14px 12px; }
+        .ppp .cell { display: block; }
+        .ppp .v { margin-top: 2px; }
+        .ppp .pts { margin-left: 0; }
+      }
+      @media (min-width: 1024px) {
+        .detail-pane { border-left: 1px solid var(--line); padding-left: 28px; }
+      }
+      @media print {
+        .toolbar, .status-strip, .list-pane, .back-btn, .d-actions, .crit-toggle, .prevnext { display: none !important; }
+        .reader-layout { display: block; }
+        .detail-pane { display: block !important; }
+        body { background: #fff; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="toolbar">
+      <label class="search-wrap">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input id="search" type="search" placeholder="ガイドライン・達成基準・タグを検索（英語）" aria-label="ガイドラインを検索" autocomplete="off" />
+      </label>
+      <div class="seg" role="group" aria-label="表示モード">
+        <button type="button" id="viewReader" aria-pressed="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          読む
+        </button>
+        <button type="button" id="viewQuick" aria-pressed="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>
+          クイックリファレンス
+        </button>
+      </div>
+      <button type="button" class="tool-btn" id="sortBtn" aria-pressed="false" title="一覧の並び順を切り替え">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h10M3 12h7M3 18h4"/><path d="m17 8 3-3 3 3M20 5v14"/></svg>
+        IRスコア順
+      </button>
+      <button type="button" class="tool-btn" id="randomBtn" title="ランダムなガイドラインを開く">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
+        ランダム
+      </button>
+    </header>
+    <div class="status-strip" id="statusStrip" role="status">
+      <span class="dot" id="statusDot"></span><span id="statusText">W3C 公式 JSON API からデータを読み込んでいます…</span>
+    </div>
+
+    <main id="appMain" class="hidden">
+      <div class="reader-layout" id="readerLayout">
+        <aside class="list-pane">
+          <div class="intro">
+            <h1><span class="en">WEB SUSTAINABILITY GUIDELINES</span>WSG Reader ― ガイドライン統合ビュー</h1>
+            <p class="lead">W3C Sustainable Web Interest Group の Web Sustainability Guidelines（WSG）本体に、STAR テクニック・Impact Ratings（IR）・Benefits・References を重ねて表示する試作リーダーです。本文は公式 JSON API から開くたびに取得するため、規格側の更新がそのまま反映されます。</p>
+            <p class="ai-note" role="note"><strong>AI 生成について：</strong>このサイトは AI ツール「Muse」を使って生成したものです。W3C の公式出版物ではありません。正確な内容は必ず<a href="https://www.w3.org/TR/web-sustainability-guidelines/" target="_blank" rel="noopener">公式 WSG 仕様</a>で確認してください。</p>
+            <div class="stats" id="statsRow"></div>
+          </div>
+          <div class="chips" id="catChips" role="group" aria-label="カテゴリで絞り込み"></div>
+          <div class="active-tag" id="activeTag"><span>タグで絞り込み中:</span><span class="mono" id="activeTagName"></span><button type="button" id="clearTag">解除</button></div>
+          <nav id="glist" aria-label="ガイドライン一覧"></nav>
+          <section class="sources" aria-label="データソース">
+            <h2>データソース（公式 JSON API）</h2>
+            <div id="srcRows"></div>
+            <div class="src-links">
+              <a href="https://www.w3.org/TR/web-sustainability-guidelines/" target="_blank" rel="noopener">WSG 仕様（W3C）</a>
+              <a href="https://w3c.github.io/sustainableweb-ig/docs/star.html" target="_blank" rel="noopener">STAR</a>
+              <a href="https://w3c.github.io/sustainableweb-ig/docs/benefits.html" target="_blank" rel="noopener">Benefits</a>
+              <a href="https://w3c.github.io/sustainableweb-ig/docs/quickref.html" target="_blank" rel="noopener">Quick Reference</a>
+              <a href="https://w3c.github.io/sustainableweb-ig/docs/glance.html" target="_blank" rel="noopener">At a Glance</a>
+              <a href="https://w3c.github.io/sustainableweb-ig/docs/resources.html" target="_blank" rel="noopener">Resources</a>
+              <a href="https://github.com/w3c/sustainableweb-wsg/" target="_blank" rel="noopener">GitHub: sustainableweb-wsg</a>
+            </div>
+          </section>
+        </aside>
+        <article class="detail-pane" id="detailPane" aria-live="polite"></article>
+      </div>
+      <section class="quick-wrap hidden" id="quickWrap" aria-label="クイックリファレンス"></section>
+    </main>
+
+    <div class="state-box" id="loadingBox">
+      <div class="spinner" aria-hidden="true"></div>
+      <h1>ガイドラインを読み込んでいます</h1>
+      <p>本体ガイドライン / Impact Ratings / STAR / Benefits・References の4つの公式 JSON を取得し、ID で結合しています。</p>
+    </div>
+
+    <div class="state-box hidden" id="errorBox">
+      <h1>データを読み込めませんでした</h1>
+      <p>本体ガイドラインの JSON API（w3c.github.io）に接続できませんでした。ネットワークを確認して、もう一度お試しください。</p>
+      <ul class="err-list" id="errList"></ul>
+      <button type="button" class="retry-btn" id="retryBtn">再読み込み</button>
+      <p style="margin-top:16px"><a href="https://www.w3.org/TR/web-sustainability-guidelines/" target="_blank" rel="noopener">公式の WSG 仕様ページを開く</a></p>
+    </div>
+    <footer class="site-footer" role="contentinfo">
+      <p>このサイトは AI ツール <strong>Muse</strong> で生成されました（AI-generated with Muse）。内容に誤りが含まれる可能性があります。</p>
+      <p>非公式の試作であり、W3C の公式出版物ではありません。ガイドライン本文 © W3C and its contributors（<a href="https://www.w3.org/copyright/software-license/" target="_blank" rel="noopener">W3C Software and Document License</a>）。本サイトは公開データを表示しているだけです。</p>
+    </footer>
+    <script>
+      "use strict";
+      /* ================= data sources (official W3C JSON APIs) ================= */
+      var API = {
+        guidelines: { label: "本体ガイドライン", url: "https://w3c.github.io/sustainableweb-wsg/guidelines.json", required: true },
+        enriched:   { label: "Benefits / References 収録版", url: "https://w3c.github.io/sustainableweb-ig/docs/guidelines.json", required: false },
+        impact:     { label: "Impact Ratings (IR)", url: "https://w3c.github.io/sustainableweb-impact/impact.json", required: false },
+        star:       { label: "STAR テクニック", url: "https://w3c.github.io/sustainableweb-ig/docs/star.json", required: false }
+      };
+      var CAT_JP = {
+        "2": "UXデザイン",
+        "3": "Web開発",
+        "4": "ホスティング・インフラ・システム",
+        "5": "ビジネス戦略・プロダクトマネジメント"
+      };
+      var RATE_JP = { "High": "高", "Medium": "中", "Low": "低", "Indeterminate": "不定" };
+      var TF_JP = { "Short": "短期", "Medium": "中期", "Long": "長期" };
+      var BENEFIT_JP = {
+        "Accessibility": "アクセシビリティ", "Conversion": "コンバージョン", "Economic": "経済",
+        "Environment": "環境", "Operations": "運用", "Performance": "パフォーマンス",
+        "Privacy": "プライバシー", "Social Equity": "社会的公平性", "Security": "セキュリティ",
+        "Transparency": "透明性"
+      };
+      /* STAR (old ID) -> current criterion ID in guidelines.json.
+         The spec anchors / STAR still use the old IDs for these 4 criteria,
+         while guidelines.json uses the newer forms (introduced in f527980).
+         Mapping here lets those 4 techniques join; if upstream fixes the
+         JSON, the aliases simply stop matching and cause no harm. */
+      var STAR_ID_ALIASES = {
+        "avoiding-overburdening": "avoid-overburdening",
+        "printed-documents": "printing-documents",
+        "optimized-documents": "optimize-documents",
+        "optimized-delivery": "optimize-delivery"
+      };
+
+      var state = {
+        cats: [],            // [{id,name,shortName,jp,guidelines:[G]}]
+        all: [],             // flat guidelines in spec order
+        byId: {},
+        sources: {},         // key -> {ok, edition, lastModified, error}
+        query: "",
+        catFilter: "all",
+        tagFilter: null,
+        sortByScore: false,
+        view: "reader",
+        currentId: null
+      };
+
+      /* ================= helpers ================= */
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      function hostOf(u) {
+        try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; }
+      }
+      /* Minimal markdown for STAR text: [text](url), **bold**, *italic*, `code` */
+      function md(s) {
+        var t = esc(s);
+        t = t.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, function (m, txt, url) {
+          return '<a href="' + url + '" target="_blank" rel="noopener">' + txt + "</a>";
+        });
+        t = t.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        t = t.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+        t = t.replace(/`([^`]+)`/g, "<code>$1</code>");
+        return t;
+      }
+      /* STAR description/examples/procedure: arrays of {"1": "...", "2": "..."} -> ordered strings */
+      function flattenNumbered(node) {
+        var out = [];
+        function walk(n) {
+          if (n == null) return;
+          if (typeof n === "string") { out.push(n); return; }
+          if (Array.isArray(n)) { n.forEach(walk); return; }
+          if (typeof n === "object") {
+            var keys = Object.keys(n).sort(function (a, b) {
+              var na = parseInt(a, 10), nb = parseInt(b, 10);
+              if (isNaN(na) || isNaN(nb)) return a < b ? -1 : 1;
+              return na - nb;
+            });
+            keys.forEach(function (k) { walk(n[k]); });
+          }
+        }
+        walk(node);
+        return out;
+      }
+      function fetchJSON(url) {
+        var ctrl = ("AbortController" in window) ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 25000) : null;
+        return fetch(url, ctrl ? { signal: ctrl.signal } : {})
+          .then(function (res) {
+            if (timer) clearTimeout(timer);
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          })
+          .catch(function (e) { if (timer) clearTimeout(timer); throw e; });
+      }
+
+      /* ================= load + join ================= */
+      function loadAll() {
+        document.getElementById("loadingBox").classList.remove("hidden");
+        document.getElementById("errorBox").classList.add("hidden");
+        document.getElementById("appMain").classList.add("hidden");
+        document.getElementById("statusText").textContent = "W3C 公式 JSON API からデータを読み込んでいます…";
+        document.getElementById("statusDot").className = "dot";
+
+        var keys = Object.keys(API);
+        var jobs = keys.map(function (k) {
+          return fetchJSON(API[k].url).then(
+            function (data) { return { key: k, ok: true, data: data }; },
+            function (err) { return { key: k, ok: false, error: String(err && err.message || err) }; }
+          );
+        });
+        return Promise.all(jobs).then(function (results) {
+          var data = {};
+          results.forEach(function (r) {
+            state.sources[r.key] = { ok: r.ok, error: r.error || null };
+            if (r.ok) {
+              data[r.key] = r.data;
+              state.sources[r.key].edition = r.data.edition || "";
+              state.sources[r.key].lastModified = r.data.lastModified || "";
+            }
+          });
+          if (!data.guidelines) {
+            showError(results);
+            return;
+          }
+          buildModel(data);
+          document.getElementById("loadingBox").classList.add("hidden");
+          document.getElementById("appMain").classList.remove("hidden");
+          renderSources();
+          renderStats();
+          renderChips();
+          renderList();
+          renderQuick();
+          updateStatus();
+          var initial = null;
+          try {
+            var h = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+            if (h && state.byId[h]) initial = h;
+          } catch (e) {}
+          selectGuideline(initial || (state.all[0] && state.all[0].id), { keepMobileList: !initial, scrollTop: true });
+        });
+      }
+
+      function buildModel(data) {
+        /* enriched: benefits + resources, keyed by guideline id, resources by criterion title */
+        var enrichById = {};
+        if (data.enriched) {
+          (data.enriched.category || []).forEach(function (c) {
+            (c.guidelines || []).forEach(function (g) {
+              var resByTitle = {};
+              (g.criteria || []).forEach(function (cr, idx) {
+                var links = [];
+                flattenResourceObjects(cr.resources).forEach(function (r) { links.push(r); });
+                resByTitle[cr.title] = links;
+                resByTitle["#" + idx] = links;
+              });
+              enrichById[g.id] = { benefits: flattenBenefits(g.benefits), resByTitle: resByTitle };
+            });
+          });
+        }
+        /* impact: id is a full URL; key by fragment */
+        var impactById = {};
+        if (data.impact) {
+          (data.impact.category || []).forEach(function (c) {
+            (c.guidelines || []).forEach(function (g) {
+              var frag = String(g.id || "").split("#").pop();
+              if (frag) impactById[frag] = g;
+            });
+          });
+        }
+        /* star: technique id == criterion id (with alias fallback for 4 known mismatches) */
+        var starByCritId = {};
+        var starTotal = 0;
+        if (data.star) {
+          (data.star.category || []).forEach(function (c) {
+            (c.techniques || []).forEach(function (t) {
+              var canonicalId = STAR_ID_ALIASES[t.id] || t.id;
+              starByCritId[canonicalId] = t;
+              /* keep the original key too, so a future spec-side rename still joins */
+              if (canonicalId !== t.id && !starByCritId[t.id]) starByCritId[t.id] = t;
+              starTotal++;
+            });
+          });
+        }
+        state.starTotal = starTotal;
+
+        state.cats = [];
+        state.all = [];
+        (data.guidelines.category || []).forEach(function (c) {
+          if (!c.guidelines || !c.guidelines.length) return;
+          var cat = { id: String(c.id), name: c.name, shortName: c.shortName || c.name, jp: CAT_JP[String(c.id)] || "", guidelines: [] };
+          c.guidelines.forEach(function (g, gi) {
+            var en = enrichById[g.id] || { benefits: [], resByTitle: {} };
+            var crits = (g.criteria || []).map(function (cr, ci) {
+              var refs = en.resByTitle[cr.title] || en.resByTitle["#" + ci] || [];
+              return {
+                id: cr.id, url: cr.url, title: cr.title, description: cr.description,
+                refs: refs, star: starByCritId[cr.id] || null
+              };
+            });
+            var G = {
+              id: g.id, url: g.url, title: g.guideline, subheading: g.subheading || "",
+              tags: g.tags || [], criteria: crits, benefits: en.benefits,
+              impact: impactById[g.id] || null,
+              catId: cat.id, catName: cat.name, catJp: cat.jp,
+              number: cat.id + "." + (gi + 1)
+            };
+            G.starCount = crits.filter(function (x) { return !!x.star; }).length;
+            G.refCount = crits.reduce(function (n, x) { return n + x.refs.length; }, 0);
+            G.score = G.impact && G.impact.points ? G.impact.points.impactScore : null;
+            cat.guidelines.push(G);
+            state.all.push(G);
+            state.byId[G.id] = G;
+          });
+          state.cats.push(cat);
+        });
+        state.matchedStar = state.all.reduce(function (n, g) { return n + g.starCount; }, 0);
+      }
+
+      function flattenBenefits(benefits) {
+        var out = [];
+        (benefits || []).forEach(function (obj) {
+          if (obj && typeof obj === "object") {
+            Object.keys(obj).forEach(function (k) { out.push({ label: k, text: obj[k] }); });
+          }
+        });
+        return out;
+      }
+      function flattenResourceObjects(resources) {
+        var out = [];
+        (resources || []).forEach(function (obj) {
+          if (obj && typeof obj === "object") {
+            Object.keys(obj).forEach(function (k) { out.push({ title: k, url: obj[k] }); });
+          }
+        });
+        return out;
+      }
+
+      function showError(results) {
+        document.getElementById("loadingBox").classList.add("hidden");
+        document.getElementById("appMain").classList.add("hidden");
+        var box = document.getElementById("errorBox");
+        box.classList.remove("hidden");
+        document.getElementById("errList").innerHTML = results.filter(function (r) { return !r.ok; })
+          .map(function (r) { return "<li>" + esc(API[r.key].url) + " — " + esc(r.error) + "</li>"; }).join("");
+        document.getElementById("statusText").textContent = "本体ガイドライン API の取得に失敗しました。";
+        document.getElementById("statusDot").className = "dot err";
+      }
+
+      function updateStatus() {
+        var failed = Object.keys(API).filter(function (k) { return !state.sources[k] || !state.sources[k].ok; });
+        var g = state.sources.guidelines || {};
+        var txt = "公式 API から取得済み — 本体ガイドライン: " + (g.edition || "") + " / 最終更新 " + (g.lastModified || "—");
+        var dot = document.getElementById("statusDot");
+        if (failed.length) {
+          txt += " ／ 取得できなかったソース: " + failed.map(function (k) { return API[k].label; }).join("、") + "（該当セクションは非表示になります）";
+          dot.className = "dot warn";
+        } else {
+          dot.className = "dot";
+        }
+        document.getElementById("statusText").textContent = txt;
+      }
+
+      /* ================= filtering ================= */
+      function matches(G) {
+        if (state.catFilter !== "all" && G.catId !== state.catFilter) return false;
+        if (state.tagFilter && G.tags.indexOf(state.tagFilter) < 0) return false;
+        var q = state.query.trim().toLowerCase();
+        if (!q) return true;
+        var hay = [G.title, G.subheading, G.number, G.tags.join(" ")];
+        G.criteria.forEach(function (c) { hay.push(c.title, c.description); });
+        return hay.join("\n").toLowerCase().indexOf(q) >= 0;
+      }
+      function visibleCats() {
+        return state.cats.map(function (cat) {
+          var gs = cat.guidelines.filter(matches);
+          if (state.sortByScore) {
+            gs = gs.slice().sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+          }
+          return { cat: cat, guidelines: gs };
+        }).filter(function (x) { return x.guidelines.length > 0; });
+      }
+
+      /* ================= render: stats / chips / sources ================= */
+      function renderStats() {
+        var nCrit = state.all.reduce(function (n, g) { return n + g.criteria.length; }, 0);
+        var nRefs = state.all.reduce(function (n, g) { return n + g.refCount; }, 0);
+        document.getElementById("statsRow").innerHTML =
+          stat(state.all.length, "ガイドライン") +
+          stat(nCrit, "達成基準") +
+          stat(state.matchedStar, "STAR テクニック") +
+          stat(nRefs.toLocaleString("en-US"), "References") +
+          stat(state.all.filter(function (g) { return g.impact; }).length, "IR 評価あり");
+        function stat(v, l) { return '<span class="stat"><b>' + v + '</b>' + esc(l) + "</span>"; }
+      }
+      function renderChips() {
+        var wrap = document.getElementById("catChips");
+        var html = '<button type="button" class="chip" data-cat="all" aria-pressed="' + (state.catFilter === "all") + '">すべて<span class="n">' + state.all.length + "</span></button>";
+        state.cats.forEach(function (cat) {
+          html += '<button type="button" class="chip" data-cat="' + esc(cat.id) + '" aria-pressed="' + (state.catFilter === cat.id) + '">' +
+            esc(cat.shortName) + '<span class="n">' + cat.guidelines.length + "</span></button>";
+        });
+        wrap.innerHTML = html;
+        Array.prototype.forEach.call(wrap.querySelectorAll("button"), function (b) {
+          b.addEventListener("click", function () {
+            state.catFilter = b.getAttribute("data-cat");
+            renderChips(); renderList(); renderQuick();
+          });
+        });
+      }
+      function renderSources() {
+        document.getElementById("srcRows").innerHTML = Object.keys(API).map(function (k) {
+          var s = state.sources[k] || {};
+          var meta = s.ok ? ((s.edition || "") + (s.lastModified ? " · " + s.lastModified : "")) : ("取得失敗" + (s.error ? ": " + s.error : ""));
+          return '<div class="src-row"><span class="dot ' + (s.ok ? "ok" : "ng") + '"></span><span><span class="nm">' +
+            esc(API[k].label) + '</span><br><span class="meta">' + esc(meta) + '</span><br><a href="' + esc(API[k].url) +
+            '" target="_blank" rel="noopener" class="mono" style="font-size:11px;word-break:break-all">' + esc(API[k].url) + "</a></span></div>";
+        }).join("");
+      }
+
+      /* ================= render: list ================= */
+      function scoreClass(score) {
+        if (score == null) return "score-lo";
+        return score >= 7 ? "score-hi" : (score >= 4 ? "score-mid" : "score-lo");
+      }
+      function renderList() {
+        var nav = document.getElementById("glist");
+        var groups = visibleCats();
+        if (!groups.length) {
+          nav.innerHTML = '<p class="list-empty">条件に合うガイドラインがありません。検索語や絞り込みを変えてみてください。</p>';
+          return;
+        }
+        nav.innerHTML = groups.map(function (grp) {
+          var items = grp.guidelines.map(function (G) {
+            var meta = [];
+            if (G.score != null) meta.push('<span class="score-chip ' + scoreClass(G.score) + '"><i></i>IR ' + G.score + "/10</span>");
+            meta.push("<span>基準 " + G.criteria.length + "</span>");
+            if (G.starCount) meta.push("<span>STAR " + G.starCount + "</span>");
+            if (G.refCount) meta.push("<span>Ref " + G.refCount + "</span>");
+            return '<button type="button" class="g-item" data-id="' + esc(G.id) + '" aria-current="' + (state.currentId === G.id) + '">' +
+              '<span class="row1"><span class="no">' + esc(G.number) + '</span><span class="ttl">' + esc(G.title) + "</span></span>" +
+              '<span class="row2">' + meta.join("") + "</span></button>";
+          }).join("");
+          return '<div class="cat-block"><div class="cat-head"><span class="cat-no">' + esc(grp.cat.id) + "</span><h2>" +
+            esc(grp.cat.name) + '</h2><span class="cat-jp">' + esc(grp.cat.jp) + "</span></div>" + items + "</div>";
+        }).join("");
+        Array.prototype.forEach.call(nav.querySelectorAll(".g-item"), function (b) {
+          b.addEventListener("click", function () { selectGuideline(b.getAttribute("data-id")); });
+        });
+      }
+
+      /* ================= render: detail ================= */
+      var ICON_EXT = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>';
+      var ICON_STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
+      var ICON_REF = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>';
+      var ICON_CHEV = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+      function selectGuideline(id, opts) {
+        opts = opts || {};
+        var G = state.byId[id];
+        if (!G) return;
+        state.currentId = id;
+        try { history.replaceState(null, "", "#" + encodeURIComponent(id)); } catch (e) {}
+        renderListSelection();
+        renderDetail(G);
+        if (!opts.keepMobileList) document.body.classList.add("show-detail");
+        if (opts.scrollTop !== false) {
+          var pane = document.getElementById("detailPane");
+          if (window.innerWidth < 1024) { window.scrollTo({ top: 0, behavior: "smooth" }); }
+          else if (pane) { pane.scrollIntoView({ block: "start" }); }
+        }
+      }
+      function renderListSelection() {
+        Array.prototype.forEach.call(document.querySelectorAll(".g-item"), function (b) {
+          b.setAttribute("aria-current", b.getAttribute("data-id") === state.currentId ? "true" : "false");
+        });
+      }
+
+      function impactHTML(G) {
+        if (!G.impact) return "";
+        var ir = G.impact.impactRatings || {};
+        var pts = G.impact.points || {};
+        var score = pts.impactScore;
+        var cells = [["People", "人"], ["Planet", "地球環境"], ["Prosperity", "繁栄"]].map(function (pair) {
+          var key = pair[0].toLowerCase();
+          var val = ir[key] || "Indeterminate";
+          var p = pts[key];
+          return '<div class="cell"><div class="k">' + pair[0] + "（" + pair[1] + '）</div><div class="v rate-' + esc(val) + '"><i></i>' +
+            esc(val) + '<span style="font-size:12px;color:var(--ink-3);font-weight:500">' + esc(RATE_JP[val] || "") + "</span></div>" +
+            (p != null ? '<div class="pts">' + p + " pt</div>" : "") + "</div>";
+        }).join("");
+        var tf = ir.timeframe || "";
+        return '<section class="panel" aria-label="Impact Ratings">' +
+          '<h2>Impact Ratings <span class="en">IR SCORE</span></h2>' +
+          '<div class="impact-grid"><div class="score-big"><div class="num">' + (score != null ? score : "–") + '<small> / 10</small></div>' +
+          '<div class="lbl">Impact Score（総合スコア）</div><div class="score-bar"><i style="width:' + (score != null ? score * 10 : 0) + '%"></i></div>' +
+          (tf ? '<span class="tf-chip">効果の時間軸: ' + esc(tf) + "（" + esc(TF_JP[tf] || "") + "）</span>" : "") +
+          '</div><div><div class="ppp">' + cells + "</div>" +
+          (G.impact.rationale ? '<p class="rationale"><b>根拠 — RATIONALE</b><br>' + esc(G.impact.rationale) + "</p>" : "") +
+          "</div></div></section>";
+      }
+
+      function starHTML(t) {
+        if (!t) return "";
+        var desc = flattenNumbered(t.description).map(function (p) { return "<p>" + md(p) + "</p>"; }).join("");
+        var examples = flattenNumbered(t.examples);
+        var exHTML = examples.length ? '<h5 class="mini-h">EXAMPLES（事例）</h5><ul class="ex-list">' +
+          examples.map(function (e) { return "<li>" + md(e) + "</li>"; }).join("") + "</ul>" : "";
+        var testHTML = "";
+        (t.tests || []).forEach(function (test) {
+          var steps = flattenNumbered(test.procedure);
+          if (steps.length) {
+            testHTML += '<h5 class="mini-h">TEST（検証手順）</h5><ol class="proc">' +
+              steps.map(function (s) { return "<li>" + md(s) + "</li>"; }).join("") + "</ol>";
+          }
+          if (test.expectedResults) {
+            testHTML += '<p class="expected"><b>期待される結果</b><br>' + md(test.expectedResults) + "</p>";
+          }
+        });
+        var ts = t.testSuite ? '<a class="ts-link" href="' + esc(t.testSuite) + '" target="_blank" rel="noopener">' + ICON_EXT + " STAR テストスイートで開く</a>" : "";
+        return '<div class="star-block"><h4 class="sub-h star">' + ICON_STAR + "STAR TECHNIQUE</h4>" +
+          '<p class="star-title">' + esc(t.title) + "</p>" +
+          (t.applicability ? '<p class="star-appl">' + md(t.applicability) + "</p>" : "") +
+          '<div class="star-body">' + desc + "</div>" + exHTML + testHTML + ts + "</div>";
+      }
+
+      function starMissingHTML() {
+        return '<div class="star-block star-missing"><h4 class="sub-h star">' + ICON_STAR + "STAR TECHNIQUE</h4>" +
+          '<p class="star-missing-text">STAR: 未提供（原典なし）</p>' +
+          '<p class="star-missing-desc">この達成基準には、原典の STAR にテクニックが用意されていません。表示の欠落や取得エラーではありません。</p></div>';
+      }
+
+      function refsHTML(refs, critIdx) {
+        if (!refs.length) return "";
+        var LIMIT = 10;
+        var items = refs.map(function (r, i) {
+          var hide = i >= LIMIT ? ' class="ref-extra hidden"' : "";
+          return "<li" + hide + '><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + ICON_REF +
+            "<span>" + esc(r.title) + '<span class="host">' + esc(hostOf(r.url)) + "</span></span></a></li>";
+        }).join("");
+        var more = refs.length > LIMIT ? '<button type="button" class="text-btn more-btn" data-more="' + critIdx + '">ほか ' + (refs.length - LIMIT) + " 件を表示</button>" : "";
+        return '<div class="refs-block"><h4 class="sub-h refs">' + ICON_REF + "REFERENCES（参考資料 " + refs.length + '件）</h4><ul class="ref-list">' + items + "</ul>" + more + "</div>";
+      }
+
+      function criterionHTML(c, idx) {
+        var badges = "";
+        if (c.star) badges += '<span class="badge star">' + ICON_STAR + "STAR</span>";
+        else badges += '<span class="badge nostar">STARなし</span>';
+        if (c.refs.length) badges += '<span class="badge refs">' + ICON_REF + "Ref " + c.refs.length + "</span>";
+        var hasPanel = !!(c.star || c.refs.length);
+        var panel = "";
+        if (hasPanel) {
+          var toggleLabel = c.star
+            ? (c.refs.length ? "STAR テクニック ・ References" : "STAR テクニック")
+            : "STAR ・ References";
+          panel = '<button type="button" class="crit-toggle" data-toggle="' + idx + '" aria-expanded="false">' +
+            toggleLabel + " を開く " + ICON_CHEV + "</button>" +
+            '<div class="crit-panel" id="crit-panel-' + idx + '" hidden>' + (c.star ? starHTML(c.star) : starMissingHTML()) + refsHTML(c.refs, idx) + "</div>";
+        }
+        var starNone = "";
+        if (!c.star) {
+          starNone = '<p class="star-none" role="note"><span class="star-none-label">STAR: 未提供（原典なし）</span><span class="star-none-desc">この達成基準には STAR テクニックが用意されていません。</span></p>';
+        }
+        return '<section class="crit"><div class="crit-head"><h3>' + esc(c.title) + '</h3><div class="badges">' + badges + "</div></div>" +
+          '<p class="crit-desc">' + esc(c.description) + "</p>" + starNone + panel + "</section>";
+      }
+
+      function benefitsHTML(G) {
+        if (!G.benefits.length) return "";
+        var cards = G.benefits.map(function (b) {
+          return '<div class="benefit"><div class="bl">' + esc(b.label) +
+            (BENEFIT_JP[b.label] ? '<span class="jp">' + esc(BENEFIT_JP[b.label]) + "</span>" : "") +
+            "</div><p>" + esc(b.text) + "</p></div>";
+        }).join("");
+        return '<div class="sec-head"><h2>Benefits <span class="en">導入の利点</span></h2></div>' +
+          '<p style="font-size:13px;color:var(--ink-2);margin-top:6px">このガイドラインに取り組むことで得られる、持続可能性そのものに限らない利点（説得材料）です。</p>' +
+          '<div class="benefit-grid">' + cards + "</div>";
+      }
+
+      function renderDetail(G) {
+        var idx = state.all.indexOf(G);
+        var prev = state.all[idx - 1], next = state.all[idx + 1];
+        var html = "";
+        html += '<button type="button" class="back-btn" id="backBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>一覧に戻る</button>';
+        html += '<div class="d-cat"><span class="no">' + esc(G.number) + "</span><span>" + esc(G.catName) +
+          (G.catJp ? "（" + esc(G.catJp) + "）" : "") + "</span></div>";
+        html += '<h1 class="d-title">' + esc(G.title) + "</h1>";
+        if (G.subheading) html += '<p class="d-sub">' + esc(G.subheading) + "</p>";
+        html += '<div class="d-actions"><a class="spec-link" href="' + esc(G.url) + '" target="_blank" rel="noopener">' + ICON_EXT + "公式仕様でこのガイドラインを開く</a></div>";
+        if (G.tags.length) {
+          html += '<div class="tag-row">' + G.tags.map(function (t) {
+            return '<button type="button" class="tag" data-tag="' + esc(t) + '">' + esc(t) + "</button>";
+          }).join("") + "</div>";
+        }
+        html += impactHTML(G);
+        html += '<div class="sec-head"><h2>達成基準 <span class="en">SUCCESS CRITERIA — ' + G.criteria.length + '</span></h2>' +
+          '<button type="button" class="text-btn" id="expandAll">STAR / References をすべて開く</button></div>';
+        html += G.criteria.map(function (c, i) { return criterionHTML(c, i); }).join("");
+        html += benefitsHTML(G);
+        html += '<div class="prevnext">' +
+          pnBtn(prev, "prev", "前のガイドライン") + pnBtn(next, "next", "次のガイドライン") + "</div>";
+        document.getElementById("detailPane").innerHTML = html;
+        wireDetail(G);
+      }
+      function pnBtn(G, dir, label) {
+        if (!G) return '<span class="pn-btn disabled" aria-hidden="true"></span>';
+        return '<button type="button" class="pn-btn ' + dir + '" data-goto="' + esc(G.id) + '"><span class="dir">' +
+          (dir === "prev" ? "← " : "") + label + " · " + esc(G.number) + (dir === "next" ? " →" : "") +
+          '</span><span class="t">' + esc(G.title) + "</span></button>";
+      }
+
+      function wireDetail(G) {
+        var pane = document.getElementById("detailPane");
+        var back = document.getElementById("backBtn");
+        if (back) back.addEventListener("click", function () {
+          document.body.classList.remove("show-detail");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        Array.prototype.forEach.call(pane.querySelectorAll(".crit-toggle"), function (btn) {
+          btn.addEventListener("click", function () {
+            var panel = document.getElementById("crit-panel-" + btn.getAttribute("data-toggle"));
+            var open = btn.getAttribute("aria-expanded") === "true";
+            btn.setAttribute("aria-expanded", String(!open));
+            if (panel) panel.hidden = open;
+          });
+        });
+        Array.prototype.forEach.call(pane.querySelectorAll("[data-more]"), function (btn) {
+          btn.addEventListener("click", function () {
+            var panel = btn.closest(".refs-block");
+            Array.prototype.forEach.call(panel.querySelectorAll(".ref-extra"), function (li) { li.classList.remove("hidden"); });
+            btn.remove();
+          });
+        });
+        var expandAll = document.getElementById("expandAll");
+        if (expandAll) expandAll.addEventListener("click", function () {
+          Array.prototype.forEach.call(pane.querySelectorAll(".crit-toggle"), function (btn) {
+            btn.setAttribute("aria-expanded", "true");
+            var panel = document.getElementById("crit-panel-" + btn.getAttribute("data-toggle"));
+            if (panel) panel.hidden = false;
+          });
+          expandAll.remove();
+        });
+        Array.prototype.forEach.call(pane.querySelectorAll(".tag"), function (b) {
+          b.addEventListener("click", function () { setTagFilter(b.getAttribute("data-tag")); });
+        });
+        Array.prototype.forEach.call(pane.querySelectorAll("[data-goto]"), function (b) {
+          b.addEventListener("click", function () { selectGuideline(b.getAttribute("data-goto")); });
+        });
+      }
+
+      function setTagFilter(tag) {
+        state.tagFilter = tag;
+        var box = document.getElementById("activeTag");
+        if (tag) {
+          document.getElementById("activeTagName").textContent = tag;
+          box.classList.add("show");
+        } else {
+          box.classList.remove("show");
+        }
+        if (window.innerWidth < 1024) document.body.classList.remove("show-detail");
+        renderList(); renderQuick();
+      }
+
+      /* ================= render: quick reference ================= */
+      function renderQuick() {
+        var wrap = document.getElementById("quickWrap");
+        var groups = visibleCats();
+        var html = '<h1><span class="en">QUICK REFERENCE</span>クイックリファレンス — 達成基準の一覧</h1>' +
+          '<p class="lead">公式 Quick Reference と同じく、全ガイドラインの達成基準をカテゴリ順に並べたチェック用の一覧です。内容は本体ガイドライン API のライブデータで、検索・カテゴリ絞り込みがそのまま効きます。各ガイドライン名の「詳細 →」から、STAR・References・IR を統合した詳細を開けます。公式版は <a href="https://w3c.github.io/sustainableweb-ig/docs/quickref.html" target="_blank" rel="noopener">Quick Reference</a> / <a href="https://w3c.github.io/sustainableweb-ig/docs/glance.html" target="_blank" rel="noopener">At a Glance</a> を参照してください。</p>';
+        if (!groups.length) {
+          html += '<p class="list-empty">条件に合うガイドラインがありません。</p>';
+        }
+        html += groups.map(function (grp) {
+          var gs = grp.guidelines.map(function (G) {
+            var crits = G.criteria.map(function (c) {
+              var meta = "";
+              if (c.star) meta += '<span class="s">STAR</span>';
+              if (c.refs.length) meta += '<span class="r">REF ' + c.refs.length + "</span>";
+              return '<div class="q-crit"><span class="q-box" aria-hidden="true"></span><div><span class="ct">' + esc(c.title) +
+                '</span>' + (meta ? '<span class="meta">' + meta + "</span>" : "") +
+                '<div class="cd">' + esc(c.description) + "</div></div></div>";
+            }).join("");
+            return '<div class="q-g"><div class="q-g-head"><span class="no">' + esc(G.number) + "</span><h3>" + esc(G.title) +
+              '</h3><button type="button" data-open="' + esc(G.id) + '">詳細 →</button></div>' + crits + "</div>";
+          }).join("");
+          return '<section class="q-cat"><h2><span class="cat-no">' + esc(grp.cat.id) + "</span>" + esc(grp.cat.name) +
+            '<span class="cat-jp">' + esc(grp.cat.jp) + "</span></h2>" + gs + "</section>";
+        }).join("");
+        wrap.innerHTML = html;
+        Array.prototype.forEach.call(wrap.querySelectorAll("[data-open]"), function (b) {
+          b.addEventListener("click", function () {
+            setView("reader");
+            selectGuideline(b.getAttribute("data-open"));
+          });
+        });
+      }
+
+      /* ================= view switching + toolbar ================= */
+      function setView(v) {
+        state.view = v;
+        document.getElementById("viewReader").setAttribute("aria-pressed", String(v === "reader"));
+        document.getElementById("viewQuick").setAttribute("aria-pressed", String(v === "quick"));
+        document.getElementById("readerLayout").classList.toggle("hidden", v !== "reader");
+        document.getElementById("quickWrap").classList.toggle("hidden", v !== "quick");
+        if (v === "quick") { document.body.classList.remove("show-detail"); window.scrollTo({ top: 0 }); }
+      }
+
+      document.getElementById("viewReader").addEventListener("click", function () { setView("reader"); });
+      document.getElementById("viewQuick").addEventListener("click", function () { setView("quick"); });
+      document.getElementById("sortBtn").addEventListener("click", function () {
+        state.sortByScore = !state.sortByScore;
+        this.setAttribute("aria-pressed", String(state.sortByScore));
+        renderList(); renderQuick();
+      });
+      document.getElementById("randomBtn").addEventListener("click", function () {
+        if (!state.all.length) return;
+        var pool = state.all.filter(matches);
+        if (!pool.length) pool = state.all;
+        var pick = pool[Math.floor(Math.random() * pool.length)];
+        setView("reader");
+        selectGuideline(pick.id);
+      });
+      document.getElementById("clearTag").addEventListener("click", function () { setTagFilter(null); });
+      document.getElementById("retryBtn").addEventListener("click", function () { loadAll(); });
+      var searchTimer = null;
+      document.getElementById("search").addEventListener("input", function () {
+        var v = this.value;
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () {
+          state.query = v;
+          renderList(); renderQuick();
+        }, 140);
+      });
+
+      loadAll();
+    </script>
+  </body>
+</html>
