@@ -22,7 +22,7 @@ view are included. The layout is mobile-friendly.
 
 ## How it works
 
-This is a single static HTML file (`index.html`). Nothing is baked in: on every load it
+A static site with no build step. Its one dependency, lit-html, is vendored (see below). Nothing is baked in: on every load it
 fetches the official W3C JSON APIs and joins them in the browser by guideline ID and
 success-criterion ID, so updates to the guidelines are reflected automatically.
 
@@ -39,6 +39,43 @@ Note: 4 STAR techniques are joined via a small ID-alias table in the viewer, bec
 specification anchors (see w3c/sustainableweb-wsg). The aliases become unused once
 that is fixed upstream. Criteria with no STAR technique are labelled as such.
 
+### Code layout
+
+| Path | Role |
+|---|---|
+| `index.html` | Page shell (toolbar, panes, loading/error states) and the import map |
+| `styles.css` | All styles; colour tokens use `light-dark()` |
+| `js/main.js` | State, loading, scroll position and the scroll spy, event wiring |
+| `js/data.js` | Data sources, fetching, and the join (no DOM, so it is unit-tested) |
+| `js/md.js` | Tokenizer for the small markdown subset in STAR text (no DOM, unit-tested) |
+| `js/icons.js` | Inline SVG icons as lit-html templates |
+| `vendor/lit-html/` | lit-html 3.3.3, the unmodified ESM build from npm, with its BSD-3-Clause `LICENSE` |
+| `js/components/` | `sidebar.js`, `detail.js`, `quick.js`: lit-html templates for each part of the page |
+| `test/` | `node --test` unit tests for the join and the markdown tokenizer |
+
+Rules: markup is written as [lit-html](https://lit.dev/docs/libraries/standalone-templates/)
+templates (`html\`…\``) next to the code that fills them. lit-html inserts values as text or
+attribute values, never as markup, and the code never uses `unsafeHTML`. STAR markdown is split
+into tokens by `md.js` and each token becomes a template, so it is not parsed as HTML either.
+Only `http(s)` URLs become links. An import map in `index.html` maps `lit-html` to the vendored
+file. The module graph is one level deep and every module is listed with
+`<link rel="modulepreload">`, so imports do not form a request waterfall.
+
+To update lit-html: `npm pack lit-html@<version>`, then copy `lit-html.js`, `lit-html.js.map`
+and `LICENSE` from the package into `vendor/lit-html/` and change the version above.
+
+Run the tests (Node.js 20+, nothing to install):
+
+```sh
+node --test
+```
+
+### Browser support
+
+[Baseline](https://web.dev/baseline) Widely available features only (ES modules,
+import maps, `light-dark()`, `IntersectionObserver`, `ResizeObserver`, `AbortSignal.timeout()`,
+`Array.prototype.toSorted()`, etc.).
+
 ## Performance budget (WSG 3.1)
 
 This viewer follows the [W3C Web Sustainability Guidelines](https://www.w3.org/TR/web-sustainability-guidelines/)
@@ -46,11 +83,11 @@ it displays. Budget for a first visit:
 
 | Item | Budget |
 |---|---|
-| Transfer before first render (gzip) | ≤ 100 KB (HTML ~18 KB + guidelines.json ~31 KB + impact.json ~6 KB) |
-| Requests before first render | ≤ 3 |
+| Transfer before first render (gzip) | ≤ 100 KB (HTML/CSS/JS ~26 KB incl. lit-html ~3 KB + guidelines.json ~31 KB + impact.json ~6 KB) |
+| Requests before first render | ≤ 12 (10 same-origin files over HTTP/2, preloaded in parallel, + 2 JSON) |
 | Web fonts | none (system fonts only) |
 | Third-party origins | only the W3C data source (w3c.github.io) |
-| JavaScript dependencies | none |
+| JavaScript dependencies | lit-html only, vendored and served from the same origin (no CDN) |
 
 Benefits / References (~145 KB gzip) and STAR (~67 KB gzip) are fetched after the first render,
 so they do not block reading. Sizes are measured from the upstream JSON files and change as the
@@ -64,6 +101,7 @@ Unofficial prototype, not a W3C publication. Built with AI (Muse and Claude); th
 Guideline content © W3C and its contributors, under the W3C Software and Document License;
 this viewer only renders the published data.
 The viewer code is under the MIT License (see `LICENSE`); the license does not cover the W3C guideline content it displays.
+`vendor/lit-html/` is © Google LLC under the BSD-3-Clause License (`vendor/lit-html/LICENSE`).
 
 ## Publishing (Cloudflare Workers static assets)
 
