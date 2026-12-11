@@ -62,6 +62,7 @@ Colours meet WCAG 2.2 AA contrast (4.5:1 or higher for text) in both light and d
 Unofficial prototype, not a W3C publication. Generated with AI (Muse); the same notice is shown on the page itself (intro and footer).
 Guideline content © W3C and its contributors, under the W3C Software and Document License;
 this viewer only renders the published data.
+The viewer code is under the MIT License (see `LICENSE`); the license does not cover the W3C guideline content it displays.
 
 ## Publishing (Cloudflare Workers static assets)
 
