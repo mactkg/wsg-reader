@@ -1,4 +1,6 @@
-/* Right pane: one guideline with Impact Ratings, success criteria (STAR + References) and Benefits. */
+/* Right pane: every visible guideline in one scrolling feed, each with Impact Ratings,
+   success criteria (STAR + References) and Benefits. STAR/References panels are built
+   only when first opened, so the feed stays light. */
 import { clone, cloneEach, fill, parts, part, mdElement } from "../dom.js";
 import { flattenNumbered, hostOf } from "../data.js";
 
@@ -64,7 +66,21 @@ function refsBlock(refs) {
   return block;
 }
 
-function criterionCard(c, idx, starState) {
+/** Panel builders, keyed by the toggle button; run once on first open. */
+const pendingPanels = new WeakMap();
+
+function openPanel(toggle) {
+  const panel = document.getElementById(toggle.getAttribute("aria-controls"));
+  const build = pendingPanels.get(toggle);
+  if (build) {
+    panel.append(...build());
+    pendingPanels.delete(toggle);
+  }
+  toggle.setAttribute("aria-expanded", "true");
+  panel.hidden = false;
+}
+
+function criterionCard(c, panelId, starState) {
   const card = clone("tpl-crit");
   const starKnown = starState === "ok";
   const hasPanel = Boolean(c.star || c.refs.length);
@@ -82,11 +98,10 @@ function criterionCard(c, idx, starState) {
     panel: hasPanel,
   });
   if (hasPanel) {
-    const panel = card.querySelector(".crit-panel");
-    panel.id = `crit-panel-${idx}`;
-    card.querySelector(".crit-toggle").setAttribute("aria-controls", panel.id);
-    if (c.star) panel.append(starBlock(c.star));
-    if (c.refs.length) panel.append(refsBlock(c.refs));
+    const toggle = card.querySelector(".crit-toggle");
+    card.querySelector(".crit-panel").id = panelId;
+    toggle.setAttribute("aria-controls", panelId);
+    pendingPanels.set(toggle, () => [...(c.star ? [starBlock(c.star)] : []), ...(c.refs.length ? [refsBlock(c.refs)] : [])]);
   }
   return card;
 }
@@ -100,71 +115,67 @@ function benefitsSection(benefits) {
   return section;
 }
 
-function pnButton(G, dir, label) {
-  if (!G) return clone("tpl-pn-empty");
-  const btn = clone("tpl-pn-btn");
-  btn.classList.add(dir);
-  btn.dataset.goto = G.id;
-  const dirText = dir === "prev" ? `← ${label} · ${G.number}` : `${label} · ${G.number} →`;
-  return fill(btn, { dir: dirText, title: G.title });
-}
-
-function detailHead(G) {
-  const head = clone("tpl-detail-head");
-  fill(head, { no: G.number, cat: G.catName, "cat-jp": G.catJp, title: G.title, sub: G.subheading, crits: G.criteria.length });
-  parts(head, {
+/** One guideline as an <article id="g-…">. */
+function guidelineDoc(G, starState) {
+  const doc = clone("tpl-g-doc");
+  doc.id = docId(G.id);
+  doc.dataset.id = G.id;
+  fill(doc, { no: G.number, cat: G.catName, "cat-jp": G.catJp, title: G.title, sub: G.subheading, crits: G.criteria.length });
+  parts(doc, {
     "cat-jp": Boolean(G.catJp),
     sub: Boolean(G.subheading),
     tags: G.tags.length > 0,
     impact: Boolean(G.impact),
     "expand-all": G.criteria.some((c) => c.star || c.refs.length),
   });
-  head.querySelector(".spec-link").href = G.url;
-  part(head, "tags")?.append(...cloneEach("tpl-tag", G.tags, (btn, tag) => {
+  const title = doc.querySelector(".d-title");
+  title.id = `${doc.id}-title`;
+  doc.setAttribute("aria-labelledby", title.id);
+  doc.querySelector(".spec-link").href = G.url;
+  part(doc, "tags")?.append(...cloneEach("tpl-tag", G.tags, (btn, tag) => {
     btn.dataset.tag = tag;
     btn.textContent = tag;
     return btn;
   }));
-  if (G.impact) part(head, "impact").replaceWith(impactPanel(G.impact));
-  return head;
+  if (G.impact) part(doc, "impact").replaceWith(impactPanel(G.impact));
+  doc.querySelector(".crits").append(...G.criteria.map((c, i) => criterionCard(c, `${doc.id}-c${i}`, starState)));
+  if (G.benefits.length) doc.append(benefitsSection(G.benefits));
+  return doc;
 }
 
+export const docId = (id) => `g-${id}`;
+
 /**
- * @param {HTMLElement} pane
- * @param {object} G guideline
- * @param {{prev?: object, next?: object, starState: "ok"|"pending"|"failed"}} ctx
+ * Render guidelines into the feed, in list order.
+ * @param {HTMLElement} feed
+ * @param {object[]} guidelines
+ * @param {"ok"|"pending"|"failed"} starState
  */
-export function renderDetail(pane, G, { prev, next, starState }) {
-  const prevnext = clone("tpl-prevnext");
-  prevnext.append(pnButton(prev, "prev", "前のガイドライン"), pnButton(next, "next", "次のガイドライン"));
-  pane.replaceChildren(
-    ...detailHead(G).childNodes,
-    ...G.criteria.map((c, i) => criterionCard(c, i, starState)),
-    ...(G.benefits.length ? [benefitsSection(G.benefits)] : []),
-    prevnext,
-  );
+export function renderFeed(feed, guidelines, starState) {
+  if (!guidelines.length) {
+    feed.replaceChildren(clone("tpl-list-empty"));
+    return;
+  }
+  feed.replaceChildren(...guidelines.map((G) => guidelineDoc(G, starState)));
 }
 
 /** Click handling for the detail pane (event delegation; wired once). */
-export function wireDetail(pane, { onBack, onTag, onGoto }) {
+export function wireDetail(pane, { onBack, onTag }) {
   pane.addEventListener("click", (ev) => {
     const target = ev.target.closest("button");
     if (!target || !pane.contains(target)) return;
     if (target.classList.contains("crit-toggle")) {
-      const open = target.getAttribute("aria-expanded") === "true";
-      target.setAttribute("aria-expanded", String(!open));
-      document.getElementById(target.getAttribute("aria-controls")).hidden = open;
+      if (target.getAttribute("aria-expanded") === "true") {
+        target.setAttribute("aria-expanded", "false");
+        document.getElementById(target.getAttribute("aria-controls")).hidden = true;
+      } else openPanel(target);
     } else if (target.classList.contains("more-btn")) {
       for (const li of target.closest(".refs-block").querySelectorAll(".ref-list li[hidden]")) li.hidden = false;
       target.remove();
     } else if (target.dataset.action === "expand-all") {
-      for (const btn of pane.querySelectorAll(".crit-toggle")) {
-        btn.setAttribute("aria-expanded", "true");
-        document.getElementById(btn.getAttribute("aria-controls")).hidden = false;
-      }
+      for (const btn of target.closest(".g-doc").querySelectorAll(".crit-toggle")) openPanel(btn);
       target.remove();
     } else if (target.dataset.action === "back") onBack();
     else if (target.dataset.tag) onTag(target.dataset.tag);
-    else if (target.dataset.goto) onGoto(target.dataset.goto);
   });
 }
